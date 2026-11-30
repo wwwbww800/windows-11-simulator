@@ -4,7 +4,7 @@ github-pages
 <br>
 https://wwwbww800.github.io/windows-11-simulator/
 <br>
-##系統需求：
+#系統需求：
 <br>
 建議使用（經過測試）<br>
 Google Chrome瀏覽器 Safari瀏覽器
