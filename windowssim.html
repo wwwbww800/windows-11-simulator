@@ -1046,6 +1046,26 @@
             .tb-hide-sm { display: none !important; }
             .desktop-icon { width: 70px; }
         }
+
+        /* Windows 11 檔案總管分頁標題列 / 設定標題列 */
+        .os-window.tabbed .win-titlebar { height: 40px; min-height: 40px; align-items: flex-end; padding-left: 8px; border-bottom: 0; background: var(--bg-surface-3); }
+        .os-window.tabbed .win-title-left { flex: 0 0 auto; width: 200px; height: 34px; padding: 0 6px 0 12px; border-radius: 8px 8px 0 0; background: var(--bg-surface-2); }
+        .os-window.tabbed .win-title-icon { width: 20px; height: 20px; }
+        .os-window.tabbed .win-title-text { flex: 1; }
+        .os-window.tabbed .win-controls, .os-window.settings-win .win-controls { align-self: flex-start; height: 32px; }
+        .tab-x, .tab-plus, .set-back { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 5px; color: var(--text-primary); flex-shrink: 0; }
+        .tab-x svg, .tab-plus svg { width: 12px; height: 12px; }
+        .tab-x:hover, .tab-plus:hover, .set-back:hover { background: var(--bg-card-hover); }
+        .tab-plus { margin: 0 0 5px 6px; }
+        .os-window.settings-win .win-titlebar { height: 52px; min-height: 52px; border-bottom: 0; padding-left: 12px; }
+        .os-window.settings-win .win-title-icon { display: none; }
+        .os-window.settings-win .win-title-text { font-size: 13px; }
+        .set-back { width: 32px; height: 32px; }
+        .set-back svg { width: 16px; height: 16px; }
+        .set-search { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); width: min(440px, 42%); height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 14px; border-radius: 18px; background: var(--bg-input); border: 1px solid var(--border-subtle); }
+        .set-search:focus-within { border-color: var(--accent); }
+        .set-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text-primary); font-size: 13px; }
+        .set-search svg { width: 16px; height: 16px; color: var(--text-secondary); }
     </style>
 </head>
 <body>
@@ -1152,8 +1172,8 @@
         <!-- 底部使用者與電源列 -->
         <div class="h-14 px-7 bg-[var(--bg-footer)] border-t b-sub flex items-center justify-between relative shrink-0">
             <button onclick="closeAllFlyouts(); openApp('settings', { tab: 'accounts' })" class="flex items-center gap-2.5 px-2.5 py-1.5 rounded-md bg-card-hover transition">
-                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-sky-400 to-blue-700 flex items-center justify-center text-xs font-bold text-white shadow">U</div>
-                <span class="text-xs font-medium t-primary">使用者 (Admin)</span>
+                <div class="w-8 h-8 rounded-full overflow-hidden shadow" data-avatar></div>
+                <span class="text-xs font-medium t-primary">admin</span>
             </button>
 
             <div class="relative">
@@ -1421,8 +1441,8 @@
             <div class="mt-16 text-xs text-white/70 animate-pulse">點擊畫面或按任意鍵以登入</div>
         </div>
         <div id="lock-login-view">
-            <div class="w-28 h-28 rounded-full bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-800 flex items-center justify-center text-4xl font-semibold text-white shadow-2xl border-2 border-white/25 mb-4">U</div>
-            <div class="text-2xl font-semibold text-white mb-4">使用者 (Admin)</div>
+            <div class="w-28 h-28 rounded-full overflow-hidden shadow-2xl border-2 border-white/25 mb-4" data-avatar></div>
+            <div class="text-2xl font-semibold text-white mb-4">admin</div>
             <div class="flex items-center gap-2 mb-3">
                 <input id="lock-pin-input" type="password" placeholder="PIN (直接按 Enter 或點登入)" class="w-60 h-9 px-3.5 rounded-md bg-black/45 border border-white/30 focus:border-[#60cdff] outline-none text-xs text-white placeholder-white/55 backdrop-blur-md" />
                 <button onclick="unlockScreen()" class="h-9 px-4 rounded-md bg-[#60cdff] hover:bg-[#77d5ff] text-black text-xs font-semibold transition shadow-lg">登入</button>
@@ -1453,45 +1473,45 @@
 
 <script>
 /* ============================================================================
-   1. Windows 11 應用程式多層次漸層向量圖示 (APP_ICONS)
+   1. Windows 11 Fluent 風格彩色圖示 (APP_ICONS)
 ============================================================================ */
+const _s = (g, v = 48) => `<svg viewBox="0 0 ${v} ${v}" class="w-full h-full">${g}</svg>`;
+const _lg = (id, a, b, d = 'x1="0" y1="0" x2="1" y2="1"') => `<linearGradient id="${id}" ${d}><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const _fold = (a, b, g = '') => _s(`<path d="M4 12a3 3 0 0 1 3-3h10.5l4 4H41a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="${a}"/><rect x="4" y="17" width="40" height="23" rx="3" fill="${b}"/>${g}`);
+const _w = 'fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"';
+const _rc = '<circle cx="24" cy="29" r="6.5" fill="none" stroke="#2b88e8" stroke-width="2.6" stroke-dasharray="11 2.6" transform="rotate(-90 24 29)"/>' +
+    [0, 120, 240].map(r => `<path d="M28.2 29.4h4.5L30.45 33z" fill="#2b88e8" transform="rotate(${r} 24 29)"/>`).join('');
+const _bin = (extra) => _s(`<defs>${_lg('rbG', '#cfd7e0', '#f6f8fa', 'x1="0" y1="0" x2="1" y2="0"')}</defs>${extra}<path d="M10 14h28l-2.6 26.5a3 3 0 0 1-3 2.5H15.6a3 3 0 0 1-3-2.5z" fill="url(#rbG)" stroke="#a9b4c0"/><rect x="7" y="9.5" width="34" height="5" rx="2.5" fill="#e6ebf0" stroke="#a9b4c0"/>${_rc}`);
+
 const APP_ICONS = {
     winLogo: `<svg viewBox="0 0 24 24" class="w-full h-full"><defs><linearGradient id="wl1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#60cdff"/><stop offset="100%" stop-color="#0078d4"/></linearGradient></defs><rect x="2" y="2" width="9.3" height="9.3" rx="0.9" fill="url(#wl1)"/><rect x="12.7" y="2" width="9.3" height="9.3" rx="0.9" fill="url(#wl1)" opacity="0.95"/><rect x="2" y="12.7" width="9.3" height="9.3" rx="0.9" fill="url(#wl1)" opacity="0.9"/><rect x="12.7" y="12.7" width="9.3" height="9.3" rx="0.9" fill="url(#wl1)" opacity="0.82"/></svg>`,
-
     taskView: `<svg viewBox="0 0 24 24" class="w-full h-full"><rect x="3" y="4.5" width="12.5" height="10.5" rx="2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.4"/><rect x="8.5" y="9" width="12.5" height="10.5" rx="2" fill="var(--bg-surface-2)" stroke="var(--accent)" stroke-width="1.6"/></svg>`,
-
-    thispc: `<svg viewBox="0 0 48 48" class="w-full h-full"><defs><linearGradient id="pcScr" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="52%" stop-color="#2563eb"/><stop offset="100%" stop-color="#1e1b4b"/></linearGradient></defs><rect x="4" y="7" width="40" height="27" rx="3" fill="#334155" stroke="#94a3b8" stroke-width="1.2"/><rect x="7" y="10" width="34" height="21" rx="1.5" fill="url(#pcScr)"/><path d="M18 34h12l2 6H16l2-6z" fill="#64748b"/><rect x="12" y="39" width="24" height="2.8" rx="1.4" fill="#94a3b8"/><path d="M21 15c5 0 9 4 9 8.5S26 29 21 29s-8-2.5-8-6.5S16 15 21 15z" fill="#60cdff" opacity="0.45"/></svg>`,
-
-    recycleFull: `<svg viewBox="0 0 48 48" class="w-full h-full"><defs><linearGradient id="rbG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e2e8f0" stop-opacity="0.9"/><stop offset="100%" stop-color="#64748b" stop-opacity="0.92"/></linearGradient></defs><path d="M14 14l4-5 6 4 5-4 5 5z" fill="#f8fafc" opacity="0.9"/><path d="M10 13h28l-3 28a3 3 0 0 1-3 2.7H16a3 3 0 0 1-3-2.7L10 13z" fill="url(#rbG)" stroke="#cbd5e1" stroke-width="1.2"/><rect x="8" y="10" width="32" height="4" rx="2" fill="#94a3b8"/><path d="M18 20v16M24 20v16M30 20v16" stroke="#334155" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/></svg>`,
-
-    recycleEmpty: `<svg viewBox="0 0 48 48" class="w-full h-full"><defs><linearGradient id="rbE" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.6"/><stop offset="100%" stop-color="#475569" stop-opacity="0.8"/></linearGradient></defs><path d="M10 13h28l-3 28a3 3 0 0 1-3 2.7H16a3 3 0 0 1-3-2.7L10 13z" fill="url(#rbE)" stroke="#94a3b8" stroke-width="1.2"/><rect x="8" y="10" width="32" height="4" rx="2" fill="#94a3b8"/><path d="M18 20v16M24 20v16M30 20v16" stroke="#e2e8f0" stroke-width="1.5" stroke-linecap="round" opacity="0.35"/></svg>`,
-
-    explorer: `<svg viewBox="0 0 48 48" class="w-full h-full"><defs><linearGradient id="feBack" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#d97706"/></linearGradient><linearGradient id="feFront" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="100%" stop-color="#eab308"/></linearGradient></defs><path d="M5 12a3 3 0 0 1 3-3h10.5l3.5 3.5H40a3 3 0 0 1 3 3V37a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V12z" fill="url(#feBack)"/><rect x="5" y="16" width="38" height="24" rx="3" fill="url(#feFront)"/><path d="M15 34h18v6H15z" fill="#0284c7"/><rect x="17" y="36" width="14" height="4" rx="1" fill="#38bdf8"/></svg>`,
-
-    edge: `<svg viewBox="0 0 48 48" class="w-full h-full"><defs><linearGradient id="ed1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="55%" stop-color="#0284c7"/><stop offset="100%" stop-color="#1d4ed8"/></linearGradient><linearGradient id="ed2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#4ade80"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient></defs><circle cx="24" cy="24" r="19" fill="url(#ed1)"/><path d="M10 18C13 10 22 6 31 9c7 2.5 11 9.5 10 16.5-1 5-6 7.5-11 6.5-5-1-6-5-3-8 2-2 5-2 6 0 1-5-4-10-10-9-6 1-10 7-9 13 1 5 6 9 13 9 5 0 9-1.5 12-4-3 6-9.5 9.5-17 9-10-.7-17-9.5-16-19.5.2-1.7.7-3.3 1.4-4.5z" fill="url(#ed2)"/><circle cx="24" cy="25" r="5.5" fill="#0f172a" opacity="0.28"/></svg>`,
-
-    store: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="6" y="13" width="36" height="29" rx="4" fill="#334155" stroke="#64748b" stroke-width="1.2"/><path d="M17 13v-2a7 7 0 0 1 14 0v2" fill="none" stroke="#94a3b8" stroke-width="2.8" stroke-linecap="round"/><rect x="16.5" y="21" width="6.5" height="6.5" rx="0.8" fill="#f25022"/><rect x="25" y="21" width="6.5" height="6.5" rx="0.8" fill="#7fba00"/><rect x="16.5" y="29.5" width="6.5" height="6.5" rx="0.8" fill="#00a4ef"/><rect x="25" y="29.5" width="6.5" height="6.5" rx="0.8" fill="#ffb900"/></svg>`,
-
-    notepad: `<svg viewBox="0 0 48 48" class="w-full h-full"><defs><linearGradient id="npG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#0284c7"/></linearGradient></defs><rect x="9" y="8" width="30" height="34" rx="3.5" fill="url(#npG)"/><rect x="13" y="6" width="3" height="6" rx="1.5" fill="#bae6fd"/><rect x="22.5" y="6" width="3" height="6" rx="1.5" fill="#bae6fd"/><rect x="32" y="6" width="3" height="6" rx="1.5" fill="#bae6fd"/><rect x="14" y="19" width="20" height="2.6" rx="1.3" fill="#e0f2fe"/><rect x="14" y="25" width="20" height="2.6" rx="1.3" fill="#e0f2fe" opacity="0.9"/><rect x="14" y="31" width="13" height="2.6" rx="1.3" fill="#e0f2fe" opacity="0.8"/></svg>`,
-
-    calculator: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="9" y="5" width="30" height="38" rx="4" fill="#334155" stroke="#64748b" stroke-width="1.2"/><rect x="13" y="9" width="22" height="9" rx="2" fill="#0f172a"/><rect x="13" y="22" width="6" height="5" rx="1.2" fill="#94a3b8"/><rect x="21" y="22" width="6" height="5" rx="1.2" fill="#94a3b8"/><rect x="29" y="22" width="6" height="5" rx="1.2" fill="#94a3b8"/><rect x="13" y="29" width="6" height="5" rx="1.2" fill="#94a3b8"/><rect x="21" y="29" width="6" height="5" rx="1.2" fill="#94a3b8"/><rect x="13" y="36" width="14" height="4" rx="1.2" fill="#94a3b8"/><rect x="29" y="29" width="6" height="11" rx="1.5" fill="#60cdff"/></svg>`,
-
-    terminal: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="8" width="40" height="32" rx="4" fill="#18181b" stroke="#52525b" stroke-width="1.4"/><path d="M4 13a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v3H4v-3z" fill="#27272a"/><polyline points="12 22 19 27 12 32" fill="none" stroke="#60cdff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><line x1="23" y1="32" x2="34" y2="32" stroke="#e4e4e7" stroke-width="3" stroke-linecap="round"/></svg>`,
-
-    settings: `<svg viewBox="0 0 48 48" class="w-full h-full"><defs><linearGradient id="stG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#94a3b8"/><stop offset="100%" stop-color="#475569"/></linearGradient></defs><path d="M21 5h6l1.2 4.3a14.5 14.5 0 0 1 3.7 1.5l3.9-2.2 4.2 4.2-2.2 3.9a14.5 14.5 0 0 1 1.5 3.7L43 21v6l-4.3 1.2a14.5 14.5 0 0 1-1.5 3.7l2.2 3.9-4.2 4.2-3.9-2.2a14.5 14.5 0 0 1-3.7 1.5L27 43h-6l-1.2-4.3a14.5 14.5 0 0 1-3.7-1.5l-3.9 2.2-4.2-4.2 2.2-3.9a14.5 14.5 0 0 1-1.5-3.7L5 27v-6l4.3-1.2a14.5 14.5 0 0 1 1.5-3.7l-2.2-3.9 4.2-4.2 3.9 2.2a14.5 14.5 0 0 1 3.7-1.5L21 5z" fill="url(#stG)" stroke="#cbd5e1" stroke-width="1"/><circle cx="24" cy="24" r="7.5" fill="#0f172a" stroke="#60cdff" stroke-width="2.8"/></svg>`,
-
-    taskmgr: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="4" y="8" width="40" height="32" rx="4" fill="#1e293b" stroke="#64748b" stroke-width="1.4"/><path d="M9 30h7l4-13 5 18 4-11 3 6h7" fill="none" stroke="#38bdf8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><rect x="4" y="8" width="40" height="7" rx="3" fill="#334155"/></svg>`,
-
-    folder: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M5 12a3 3 0 0 1 3-3h10.5l3.5 3.5H40a3 3 0 0 1 3 3V37a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V12z" fill="#d97706"/><rect x="5" y="16" width="38" height="24" rx="3" fill="#facc15"/></svg>`,
-
-    txtFile: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M10 6h19l9 9v27a2 2 0 0 1-2 2H10a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z" fill="#e2e8f0"/><path d="M29 6l9 9h-7a2 2 0 0 1-2-2V6z" fill="#94a3b8"/><rect x="14" y="21" width="18" height="2.4" rx="1" fill="#475569"/><rect x="14" y="27" width="18" height="2.4" rx="1" fill="#475569"/><rect x="14" y="33" width="12" height="2.4" rx="1" fill="#475569"/></svg>`,
-
-    imgFile: `<svg viewBox="0 0 48 48" class="w-full h-full"><rect x="6" y="9" width="36" height="30" rx="3" fill="#1e293b" stroke="#60cdff" stroke-width="1.5"/><circle cx="16" cy="18" r="3.5" fill="#fde047"/><path d="M9 36l9-11 6 7 5-5 10 9H9z" fill="#38bdf8"/></svg>`,
-
+    thispc: _s(`<defs>${_lg('pcG', '#5ccbff', '#0a6ccf')}</defs><rect x="3" y="7" width="42" height="28" rx="3" fill="#2c3340"/><rect x="5.5" y="9.5" width="37" height="23" rx="1.5" fill="url(#pcG)"/><path d="M5.5 9.5h18L11 32.5H5.5z" fill="#fff" opacity=".16"/><path d="M20 35h8l1.5 5h-11z" fill="#9aa4b2"/><rect x="14" y="40" width="20" height="2.5" rx="1.2" fill="#b8c1cc"/>`),
+    hdd: _s(`<path d="M9 11h30l6 15H3z" fill="#d9dfe6"/><circle cx="24" cy="18.5" r="6" fill="#9aa4b0"/><circle cx="24" cy="18.5" r="2" fill="#d9dfe6"/><rect x="3" y="26" width="42" height="13" rx="3" fill="#3b424c"/><rect x="8" y="30.8" width="6" height="3.4" rx="1.7" fill="#4ade80"/>`),
+    network: _s(`<defs>${_lg('pcG', '#5ccbff', '#0a6ccf')}</defs><rect x="3" y="8" width="30" height="22" rx="2.5" fill="#2c3340"/><rect x="5" y="10" width="26" height="18" rx="1" fill="url(#pcG)"/><rect x="13" y="30" width="10" height="4" fill="#9aa4b2"/><circle cx="34" cy="29" r="11" fill="#1d6fd6"/><g fill="none" stroke="#cfe8ff" stroke-width="1.3"><circle cx="34" cy="29" r="8"/><path d="M26 29h16M34 21c-4 4-4 12 0 16M34 21c4 4 4 12 0 16"/></g>`),
+    home: _s(`<defs>${_lg('hmG', '#fb923c', '#e2530c', 'x1="0" y1="0" x2="0" y2="1"')}</defs><path d="M11 22v15a3 3 0 0 0 3 3h20a3 3 0 0 0 3-3V22L24 11z" fill="#d3d7dc"/><path d="M6 24L24 8l18 16" fill="none" stroke="url(#hmG)" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="27" width="8" height="13" rx="2.5" fill="var(--bg-surface-3)"/>`),
+    avatar: _s(`<circle cx="24" cy="24" r="24" fill="#6b6f76"/><circle cx="24" cy="19" r="8" fill="#d6d9de"/><path d="M8.5 39a16 16 0 0 1 31 0 23 23 0 0 1-31 0z" fill="#d6d9de"/>`),
+    recycleFull: _bin('<path d="M12 10l5-5 4 3 4-4 5 4 4-2 3 4z" fill="#fff" stroke="#c3ccd6"/>'),
+    recycleEmpty: _bin(''),
+    explorer: _s(`<defs>${_lg('feF', '#ffe27a', '#ffc83d', 'x1="0" y1="0" x2="0" y2="1"')}</defs><path d="M4 12a3 3 0 0 1 3-3h10.5l4 4H41a3 3 0 0 1 3 3v22a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#e8a317"/><rect x="4" y="17" width="40" height="23" rx="3" fill="url(#feF)"/><path d="M4 33h40v4a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z" fill="#2d8ceb"/>`),
+    edge: _s(`<defs>${_lg('edA', '#0b4f9e', '#22bde9')}${_lg('edB', '#3bdc8f', '#0e9a5a')}</defs><path d="M43 26C43 14 34 5 23 5 12 5 4 14 4 24c0 11 8 19 20 19 7 0 12-3 15-8-6 4-14 4-19-1-3-3-3-8 0-11 4-3 9-3 13 0 2 2 3 4 3 7z" fill="url(#edA)"/><path d="M4 27c0 9 8 16 19 16 7 0 12-3 15-8-6 3-14 2-19-3-3-3-3-8-1-11-6 1-14 5-14 6z" fill="url(#edB)"/>`),
+    store: _s(`<defs>${_lg('stG', '#53637a', '#262e3a', 'x1="0" y1="0" x2="0" y2="1"')}</defs><path d="M16 15v-2a8 8 0 0 1 16 0v2" fill="none" stroke="#a9b6c6" stroke-width="3" stroke-linecap="round"/><path d="M8 15h32l2.4 24a4 4 0 0 1-4 4.4H9.6a4 4 0 0 1-4-4.4z" fill="url(#stG)"/><rect x="16.5" y="22" width="7" height="7" fill="#f25022"/><rect x="24.5" y="22" width="7" height="7" fill="#7fba00"/><rect x="16.5" y="30" width="7" height="7" fill="#00a4ef"/><rect x="24.5" y="30" width="7" height="7" fill="#ffb900"/>`),
+    notepad: _s(`<defs>${_lg('npG', '#5cc8ff', '#0b6fd1')}</defs><rect x="8" y="6" width="32" height="38" rx="4" fill="url(#npG)"/><rect x="12" y="13" width="24" height="27" rx="2" fill="#fff"/><path d="M16 20h16M16 26h16M16 32h10" stroke="#9db4c9" stroke-width="2" stroke-linecap="round"/><g fill="#e3effa" stroke="#5b7388"><rect x="13.5" y="3" width="3.5" height="9" rx="1.7"/><rect x="22.2" y="3" width="3.5" height="9" rx="1.7"/><rect x="30.9" y="3" width="3.5" height="9" rx="1.7"/></g>`),
+    calculator: _s(`<defs>${_lg('caG', '#6b7684', '#2d343e', 'x1="0" y1="0" x2="0" y2="1"')}</defs><rect x="9" y="4" width="30" height="40" rx="4.5" fill="url(#caG)"/><rect x="13" y="8.5" width="22" height="9" rx="2" fill="#bfe9ff"/><g fill="#e5e9ee">${[21, 28.5].map(y => [13, 21, 29].map(x => `<rect x="${x}" y="${y}" width="6" height="5.5" rx="1.3"/>`).join('')).join('')}<rect x="13" y="36" width="6" height="5.5" rx="1.3"/><rect x="21" y="36" width="6" height="5.5" rx="1.3"/></g><rect x="29" y="36" width="6" height="5.5" rx="1.3" fill="#2b8be8"/>`),
+    terminal: _s(`<rect x="4" y="8" width="40" height="32" rx="4" fill="#262626" stroke="#6a6a6a"/><path d="M4 12a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v3H4z" fill="#4d4d4d"/><path d="M11 22l7 5-7 5M22 33h11" stroke="#fff" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`),
+    settings: _s(`<defs>${_lg('gearG', '#a9b8ca', '#5d6e82')}</defs><circle cx="24" cy="24" r="17" fill="none" stroke="url(#gearG)" stroke-width="7" stroke-dasharray="4.45 4.45"/><circle cx="24" cy="24" r="14" fill="url(#gearG)"/><circle cx="24" cy="24" r="7" fill="#2b5fa8"/><circle cx="24" cy="24" r="4.6" fill="#7bb6f5"/>`),
+    taskmgr: _s(`<rect x="4" y="7" width="40" height="34" rx="4" fill="#223142"/><path d="M4 11a4 4 0 0 1 4-4h32a4 4 0 0 1 4 4v3H4z" fill="#33465c"/><path d="M8 34h7l4-11 5 14 4-9 3 5h9" fill="none" stroke="#4cc2ff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`),
+    folder: _fold('#eeaa1c', '#ffd75e'),
+    fDesktop: _fold('#0b78d0', '#3cb4f6'),
+    fDownloads: _fold('#14806a', '#2cbf94', `<path d="M24 22v11m-5-5 5 5 5-5M18 36h12" ${_w} stroke-width="2.6"/>`),
+    fDocs: _fold('#566d85', '#8ba3bc', '<rect x="13" y="22" width="9" height="7" rx="1" fill="#fff"/><path d="M26 23.5h9M26 28h9M13 34h22" stroke="#fff" stroke-width="2" stroke-linecap="round"/>'),
+    fPics: _fold('#1769c8', '#3b9bf4', '<path d="M9 40l11-12 7 8 5-5 7 9z" fill="#fff"/><circle cx="34" cy="24" r="2.6" fill="#fff"/>'),
+    fMusic: _fold('#d9631a', '#fb9a55', '<circle cx="20" cy="34" r="3.3" fill="#fff"/><circle cx="30" cy="32" r="3.3" fill="#fff"/><path d="M23 34V22l10-2v12" fill="none" stroke="#fff" stroke-width="2.4"/>'),
+    fVideos: _fold('#6a3fb8', '#9c6ce6', '<path d="M20 22l12 7-12 7z" fill="#fff"/>'),
+    txtFile: _s(`<path d="M11 5h18l9 9v27a3 3 0 0 1-3 3H11a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="#f6f8fa" stroke="#b4bec9"/><path d="M29 5v6a3 3 0 0 0 3 3h6z" fill="#d3dbe4"/><path d="M14 22h20M14 28h20M14 34h13" stroke="#7b8794" stroke-width="2" stroke-linecap="round"/>`),
+    imgFile: _s(`<rect x="5" y="9" width="38" height="30" rx="3" fill="#fff" stroke="#b4bec9"/><rect x="8" y="12" width="32" height="24" rx="1.5" fill="#4fb3f6"/><path d="M8 36l10-11 7 7 5-5 10 9z" fill="#1c6fd1"/><circle cx="32" cy="19" r="3" fill="#ffe08a"/>`),
     weatherPartly: `<svg viewBox="0 0 48 48" class="w-full h-full"><defs><radialGradient id="sunG" cx="40%" cy="40%" r="60%"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#f59e0b"/></radialGradient><linearGradient id="cldG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="100%" stop-color="#cbd5e1"/></linearGradient></defs><circle cx="29" cy="18" r="9.5" fill="url(#sunG)"/><path d="M16 36h18a8 8 0 0 0 1.4-15.9A10.5 10.5 0 0 0 15.2 21.5 7.5 7.5 0 0 0 16 36z" fill="url(#cldG)"/></svg>`,
-
     weatherSun: `<svg viewBox="0 0 48 48" class="w-full h-full"><defs><radialGradient id="sunO" cx="40%" cy="40%" r="60%"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#f59e0b"/></radialGradient></defs><circle cx="24" cy="24" r="11" fill="url(#sunO)"/><g stroke="#fbbf24" stroke-width="2.6" stroke-linecap="round"><line x1="24" y1="5" x2="24" y2="9"/><line x1="24" y1="39" x2="24" y2="43"/><line x1="5" y1="24" x2="9" y2="24"/><line x1="39" y1="24" x2="43" y2="24"/><line x1="10.5" y1="10.5" x2="13.5" y2="13.5"/><line x1="34.5" y1="34.5" x2="37.5" y2="37.5"/><line x1="37.5" y1="10.5" x2="34.5" y2="13.5"/><line x1="13.5" y1="34.5" x2="10.5" y2="37.5"/></g></svg>`,
-
     weatherRain: `<svg viewBox="0 0 48 48" class="w-full h-full"><path d="M14 29h20a7.5 7.5 0 0 0 1.2-14.9A10 10 0 0 0 15.5 15 7 7 0 0 0 14 29z" fill="#cbd5e1"/><g stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round"><line x1="17" y1="34" x2="15" y2="40"/><line x1="25" y1="34" x2="23" y2="40"/><line x1="33" y1="34" x2="31" y2="40"/></g></svg>`
 };
 
@@ -1531,7 +1551,6 @@ const UI_ICONS = {
     image: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-6 6-2.5-2.5L3 19"/></svg>`,
     trash: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`,
     plus: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`,
-    folderPlus: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4.5l2 2H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M12 11v6M9 14h6"/></svg>`,
     cut: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>`,
     copy: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
     paste: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>`,
@@ -1557,7 +1576,6 @@ const UI_ICONS = {
     headphones: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`,
     mouse: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="6" y="3" width="12" height="18" rx="6"/><line x1="12" y1="7" x2="12" y2="11"/></svg>`,
     star: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>`,
-    book: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
     code: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
     gamepad: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4"/><circle cx="15.5" cy="11" r="0.9" fill="currentColor"/><circle cx="17.5" cy="13" r="0.9" fill="currentColor"/></svg>`,
     library: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 19V5M8 19V5M12 19V5M16 5l4 14"/></svg>`,
@@ -1565,8 +1583,13 @@ const UI_ICONS = {
     arrowRight: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>`,
     arrowUp: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>`,
     zoomIn: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></svg>`,
-    zoomOut: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/></svg>`,
     wrap: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><path d="M3 12h15a3 3 0 0 1 0 6h-4"/><polyline points="16 16 14 18 16 20"/><line x1="3" y1="18" x2="9" y2="18"/></svg>`,
+    pin: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="currentColor"><path d="M15.5 3l5.5 5.5-1.6 1-3 3 .4 4.2-1.4 1.4-3.8-3.8L6 19.5 4.5 18l4.7-5.2L5.4 9l1.4-1.4 4.2.4 3-3z"/></svg>`,
+    plusCircle: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
+    share: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>`,
+    filter: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>`,
+    more3: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>`,
+    panel: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M17.5 8h1M17.5 11h1"/></svg>`,
     undo: `<svg viewBox="0 0 24 24" class="w-full h-full" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>`
 };
 
@@ -1700,14 +1723,14 @@ const WALLPAPERS = [
    4. 全域系統狀態與虛擬檔案系統 (VFS)
 ============================================================================ */
 const APPS = {
-    explorer:   { id: 'explorer',   name: '檔案總管',       icon: 'explorer',   w: 880, h: 560, pinned: true },
+    explorer:   { id: 'explorer',   name: '檔案總管',       icon: 'explorer',   w: 1000, h: 620, pinned: true },
     edge:       { id: 'edge',       name: 'Microsoft Edge', icon: 'edge',       w: 940, h: 590, pinned: true },
     store:      { id: 'store',      name: 'Microsoft Store',icon: 'store',      w: 880, h: 570, pinned: true },
     notepad:    { id: 'notepad',    name: '記事本',         icon: 'notepad',    w: 700, h: 500, pinned: true },
     calculator: { id: 'calculator', name: '計算機',         icon: 'calculator', w: 350, h: 530, pinned: true },
     terminal:   { id: 'terminal',   name: 'Windows 終端機', icon: 'terminal',   w: 760, h: 480, pinned: true },
     taskmgr:    { id: 'taskmgr',    name: '工作管理員',     icon: 'taskmgr',    w: 780, h: 520, pinned: false },
-    settings:   { id: 'settings',   name: '設定',           icon: 'settings',   w: 900, h: 590, pinned: true },
+    settings:   { id: 'settings',   name: '設定',           icon: 'settings',   w: 1020, h: 660, pinned: true },
     recyclebin: { id: 'recyclebin', name: '資源回收筒',     icon: 'recycleFull',w: 780, h: 500, pinned: false }
 };
 
@@ -1812,6 +1835,7 @@ function injectStaticUiIcons() {
         const key = el.dataset.uiIco;
         if (UI_ICONS[key]) el.innerHTML = UI_ICONS[key];
     });
+    document.querySelectorAll('[data-avatar]').forEach(e => e.innerHTML = APP_ICONS.avatar);
     document.getElementById('start-search-icon').innerHTML = UI_ICONS.search;
     document.getElementById('tb-weather-ico').innerHTML = APP_ICONS.weatherPartly;
     document.getElementById('tb-taskview-icon').innerHTML = APP_ICONS.taskView;
@@ -2010,7 +2034,7 @@ function openPropertiesDialog(folder, fileId) {
             </div>
             <div class="grid grid-cols-3 gap-y-2 text-xs">
                 <span class="t-muted">檔案類型：</span><span class="col-span-2 t-primary">${typeLabel}</span>
-                <span class="t-muted">位置：</span><span class="col-span-2 t-primary">C:\\Users\\User\\${escapeHtml(folder)}</span>
+                <span class="t-muted">位置：</span><span class="col-span-2 t-primary">C:\\Users\\admin\\${escapeHtml(folder)}</span>
                 <span class="t-muted">大小：</span><span class="col-span-2 t-primary">${f.size}</span>
                 <span class="t-muted">修改日期：</span><span class="col-span-2 t-primary">${f.modified}</span>
             </div>
@@ -3013,7 +3037,8 @@ function openApp(appId, options = {}) {
     const iconKey = appId === 'recyclebin' ? (VFS['資源回收筒'].length ? 'recycleFull' : 'recycleEmpty') : app.icon;
     const el = document.createElement('div');
     el.id = winId;
-    el.className = `os-window opening ${winObj.maximized ? 'maximized' : ''}`;
+    const tabbed = appId === 'explorer' || appId === 'recyclebin', isSet = appId === 'settings';
+    el.className = `os-window opening ${winObj.maximized ? 'maximized' : ''} ${tabbed ? 'tabbed' : ''} ${isSet ? 'settings-win' : ''}`;
     el.style.width = `${w}px`;
     el.style.height = `${h}px`;
     el.style.left = `${left}px`;
@@ -3022,9 +3047,13 @@ function openApp(appId, options = {}) {
     el.innerHTML = `
         <div class="win-titlebar">
             <div class="win-title-left">
+                ${isSet ? `<span class="set-back" title="返回">${UI_ICONS.arrowLeft}</span>` : ''}
                 <div class="win-title-icon">${APP_ICONS[iconKey]}</div>
                 <div class="win-title-text">${escapeHtml(winObj.title)}</div>
+                ${tabbed ? `<span class="tab-x" title="關閉索引標籤">${UI_ICONS.close}</span>` : ''}
             </div>
+            ${tabbed ? `<span class="tab-plus" title="新增索引標籤">${UI_ICONS.plus}</span><div style="flex:1"></div>` : ''}
+            ${isSet ? `<div class="set-search"><input placeholder="尋找設定" />${UI_ICONS.search}</div>` : ''}
             <div class="win-controls">
                 <button class="win-ctrl-btn" data-act="min" title="最小化">${UI_ICONS.minimize}</button>
                 <button class="win-ctrl-btn" data-act="max" title="${winObj.maximized ? '向下還原' : '最大化'}">${winObj.maximized ? UI_ICONS.restore : UI_ICONS.maximize}</button>
@@ -3059,6 +3088,16 @@ function openApp(appId, options = {}) {
         toggleMaximize(winId);
     };
     el.querySelector('[data-act="close"]').onclick = (e) => { e.stopPropagation(); closeWindow(winId); };
+    const tx = el.querySelector('.tab-x'), tp = el.querySelector('.tab-plus'), sb = el.querySelector('.set-back'), ss = el.querySelector('.set-search input');
+    if (tx) tx.onclick = (e) => { e.stopPropagation(); closeWindow(winId); };
+    if (tp) tp.onclick = (e) => { e.stopPropagation(); openApp('explorer'); };
+    if (sb) sb.onclick = (e) => { e.stopPropagation(); winObj.state.tab = 'home'; renderSettingsContent(winObj); };
+    if (ss) ss.onkeydown = (e) => {
+        if (e.key !== 'Enter') return;
+        const q = ss.value.trim().toLowerCase();
+        const hit = q && SETTINGS_TABS.find(x => x.label.toLowerCase().includes(q) || x.id.includes(q));
+        if (hit) { winObj.state.tab = hit.id; renderSettingsContent(winObj); } else showToast('設定', '找不到相符的設定。');
+    };
 
     // Snap Layouts 懸停約 300ms 觸發
     maxBtn.addEventListener('mouseenter', () => {
@@ -3084,7 +3123,7 @@ function openApp(appId, options = {}) {
 
     const titlebar = el.querySelector('.win-titlebar');
     titlebar.addEventListener('dblclick', (e) => {
-        if (!e.target.closest('.win-controls')) toggleMaximize(winId);
+        if (!e.target.closest('.win-controls,.set-search,.tab-x,.tab-plus')) toggleMaximize(winId);
     });
 
     enableWindowDrag(winObj, titlebar);
@@ -3181,7 +3220,7 @@ function enableWindowDrag(winObj, handle) {
     const previewEl = document.getElementById('aero-snap-preview');
 
     const onStart = (clientX, clientY, target) => {
-        if (target.closest('.win-controls')) return;
+        if (target.closest('.win-controls,.set-search')) return;
         dragging = true;
         pendingAeroSnap = null;
         startX = clientX;
@@ -3350,7 +3389,7 @@ function uniqueName(folderKey, base, ext = '') {
 
 function refreshAllExplorerWindows() {
     windowsOfApp('explorer').concat(windowsOfApp('recyclebin')).forEach(w => {
-        if (w.state.path && w.state.path !== '本機' && !VFS[w.state.path]) w.state.path = '桌面';
+        if (w.state.path && !isVirt(w.state.path) && !VFS[w.state.path]) w.state.path = '桌面';
         renderExplorer(w);
         if (w.appId === 'recyclebin') {
             const ico = w.el.querySelector('.win-title-icon');
@@ -3404,7 +3443,7 @@ function mountAppContent(winObj) {
         case 'calculator': mountCalculator(winObj); break;
         case 'terminal':   mountTerminal(winObj); break;
         case 'taskmgr':    mountTaskManager(winObj); break;
-        case 'settings':   winObj.state.tab = winObj.state.tab || 'system'; renderSettingsContent(winObj); break;
+        case 'settings':   winObj.state.tab = winObj.state.tab || 'home'; renderSettingsContent(winObj); break;
         case 'store':      winObj.state.cat = '全部'; winObj.state.query = ''; renderStore(winObj); break;
         case 'edge':       mountEdge(winObj); break;
     }
@@ -3453,62 +3492,81 @@ function binDeleteForever(fileId) {
     showToast('資源回收筒', `已永久刪除「${f.name}」`);
 }
 
+const PIN = [['桌面', 'fDesktop'], ['下載', 'fDownloads'], ['文件', 'fDocs'], ['圖片', 'fPics'], ['音樂', 'fMusic'], ['影片', 'fVideos']];
+const FOLDER_ICO = { ...Object.fromEntries(PIN), '圖庫': 'fPics' };
+VFS['音樂'] = []; VFS['影片'] = []; VFS['圖庫'] = VFS['圖片'];
+const isVirt = p => p === '本機' || p === '常用';
+const pathIco = p => p === '常用' ? 'home' : p === '本機' ? 'thispc' : p === '資源回收筒' ? (VFS[p].length ? 'recycleFull' : 'recycleEmpty') : (p.includes('/') ? 'folder' : FOLDER_ICO[p] || 'folder');
+
 function mountExplorer(winObj) {
     const st = winObj.state;
     st.locked = winObj.appId === 'recyclebin';
-    st.path = st.locked ? '資源回收筒' : (st.path || '桌面');
-    if (st.path !== '本機' && !VFS[st.path]) VFS[st.path] = [];
-    st.history = [st.path]; st.hIdx = 0;
-    st.view = 'list'; st.selected = null; st.query = ''; st.lastClick = { id: null, t: 0 };
+    st.path = st.locked ? '資源回收筒' : (st.path || '常用');
+    if (!isVirt(st.path) && !VFS[st.path]) VFS[st.path] = [];
+    Object.assign(st, { history: [st.path], hIdx: 0, view: 'list', selected: null, query: '', lastClick: { id: null, t: 0 }, details: !st.locked, htab: 'fav', sort: '', filter: '' });
     renderExplorer(winObj);
 }
 
 function explorerNavigate(winObj, path, push = true) {
     const st = winObj.state;
     if (st.locked) return;
-    if (path !== '本機' && !VFS[path]) VFS[path] = [];
+    if (!isVirt(path) && !VFS[path]) VFS[path] = [];
     if (push) {
         st.history = st.history.slice(0, st.hIdx + 1);
         st.history.push(path);
         st.hIdx = st.history.length - 1;
     }
-    st.path = path; st.selected = null; st.query = '';
+    st.path = path; st.selected = null; st.query = ''; st.sort = ''; st.filter = '';
     renderExplorer(winObj);
 }
 
 function explorerItems(st) {
-    const q = (st.query || '').toLowerCase();
-    return (VFS[st.path] || []).filter(f => !q || f.name.toLowerCase().includes(q));
+    const q = (st.query || '').toLowerCase(), k = st.sort;
+    const l = (VFS[st.path] || []).filter(f => (!q || f.name.toLowerCase().includes(q)) && (!st.filter || f.type === st.filter));
+    return k ? [...l].sort((a, b) => k === 'type' ? a.type.localeCompare(b.type) : k === 'mod' ? b.modified.localeCompare(a.modified) : a.name.localeCompare(b.name, 'zh-TW')) : l;
+}
+
+function ctxMenuFromItems(items, x, y) {
+    const menu = document.getElementById('context-menu');
+    menu.innerHTML = items.map((it, i) => `<div class="ctx-item" data-i="${i}"><span>${it[0]}</span></div>`).join('');
+    menu.querySelectorAll('.ctx-item').forEach(el => el.onclick = () => { hideContextMenu(); items[Number(el.dataset.i)][1](); });
+    positionContextMenu(menu, x, y);
 }
 
 function explorerContentHtml(winObj) {
     const st = winObj.state;
     const isBin = st.path === '資源回收筒';
+    const sect = (t, n) => `<div class="flex items-center gap-2 mb-2 mt-1 text-[13px] font-semibold t-primary"><span class="w-4 h-4 t-secondary">${UI_ICONS.chevronDown}</span>${t}${n != null ? ` (${n})` : ''}</div>`;
+    if (st.path === '常用') {
+        const tile = ([p, k]) => `
+            <div data-id="pc:${p}" class="flex items-start gap-3 px-2 py-1.5 rounded-md bg-card-hover">
+                <span class="w-12 h-12 shrink-0">${APP_ICONS[k]}</span>
+                <div class="min-w-0 leading-snug"><div class="text-xs t-primary">${p}</div><div class="text-[11px] t-muted">儲存在本機</div><span class="block w-3 h-3 t-muted">${UI_ICONS.pin}</span></div>
+            </div>`;
+        const fav = st.htab === 'fav';
+        const pill = (id, ico, t) => `<span data-ptab="${id}" class="flex items-center gap-2 px-4 h-9 rounded-full text-xs ${st.htab === id ? 'accent-bg font-medium' : 'bg-card border b-sub t-primary'}"><span class="w-4 h-4">${ico}</span>${t}</span>`;
+        return `${sect('快速存取')}
+            <div class="grid gap-x-2 gap-y-1 mb-5 pl-6" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))">${PIN.map(tile).join('')}</div>
+            <div class="flex items-center gap-2 mb-2"><span class="w-4 h-4 t-secondary">${UI_ICONS.chevronDown}</span>${pill('fav', UI_ICONS.star, '我的最愛')}${pill('share', UI_ICONS.user, '分享')}</div>
+            <div class="flex flex-col items-center text-center pt-10 text-xs t-primary">
+                ${_s(`<rect x="10" y="22" width="30" height="40" rx="3" fill="var(--bg-card-active)"/><rect x="62" y="22" width="30" height="40" rx="3" fill="var(--bg-card-active)"/><rect x="26" y="14" width="50" height="56" rx="3" fill="var(--bg-card-hover)" stroke="var(--border-strong)"/><rect x="40" y="28" width="22" height="22" rx="3" fill="#4cc2ff"/><path d="M51 31l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7z" fill="#fff"/>`, 102).replace('w-full h-full', 'w-28 h-28 mb-3')}
+                <div class="font-semibold mb-1.5">${fav ? '您的 [我的最愛] 將顯示在此處' : '與您共用的項目將顯示在此處'}</div>
+                <div class="t-secondary">${fav ? '選取檔案，然後選取 [新增至我的最愛] 以在此存取。' : '共用的檔案與資料夾會同步到這裡。'}</div>
+            </div>`;
+    }
     if (st.path === '本機') {
-        const tile = (p, ico) => `
-            <div data-id="pc:${p}" class="flex items-center gap-3 p-2.5 rounded-lg bg-card bg-card-hover border b-sub w-52">
-                <div class="w-10 h-10 shrink-0">${ico}</div>
-                <div class="min-w-0"><div class="text-xs t-primary font-medium">${p}</div><div class="text-[11px] t-muted">${(VFS[p] || []).length} 個項目</div></div>
-            </div>`;
-        return `
-            <div class="text-xs font-semibold t-primary mb-2">資料夾 (4)</div>
-            <div class="flex flex-wrap gap-2 mb-5">
-                ${tile('桌面', APP_ICONS.folder)}${tile('文件', APP_ICONS.folder)}${tile('下載', APP_ICONS.folder)}${tile('圖片', APP_ICONS.folder)}
-            </div>
-            <div class="text-xs font-semibold t-primary mb-2">裝置和磁碟機 (1)</div>
-            <div class="flex items-center gap-3 p-2.5 rounded-lg bg-card border b-sub w-64">
-                <div class="w-10 h-10 shrink-0 t-secondary">${APP_ICONS.thispc}</div>
-                <div class="flex-1 min-w-0">
-                    <div class="text-xs t-primary font-medium">本機磁碟 (C:)</div>
-                    <div class="h-1.5 rounded-full bg-[var(--slider-track)] my-1.5 overflow-hidden"><div class="h-full accent-bg" style="width:46%"></div></div>
-                    <div class="text-[11px] t-muted">剩餘 276 GB，共 512 GB</div>
-                </div>
-            </div>`;
+        const tile = ([p, k]) => `
+            <div data-id="pc:${p}" class="flex items-center gap-3 p-2 rounded-md bg-card-hover w-56"><span class="w-10 h-10 shrink-0">${APP_ICONS[k]}</span>
+                <div class="min-w-0"><div class="text-xs t-primary">${p}</div><div class="text-[11px] t-muted">${(VFS[p] || []).length} 個項目</div></div></div>`;
+        return `${sect('資料夾', 6)}<div class="flex flex-wrap gap-1 mb-5 pl-6">${PIN.map(tile).join('')}</div>
+            ${sect('裝置和磁碟機', 1)}
+            <div class="flex items-center gap-3 p-2 rounded-md bg-card-hover w-72 ml-6"><span class="w-12 h-12 shrink-0">${APP_ICONS.hdd}</span>
+                <div class="flex-1 min-w-0"><div class="text-xs t-primary">OS (C:)</div>
+                <div class="h-1.5 rounded-full bg-[var(--slider-track)] my-1.5 overflow-hidden"><div class="h-full accent-bg" style="width:46%"></div></div>
+                <div class="text-[11px] t-muted">剩餘 276 GB，共 512 GB</div></div></div>`;
     }
     const items = explorerItems(st);
-    if (!items.length) {
-        return `<div class="h-full flex items-center justify-center text-xs t-muted">${st.query ? '沒有符合搜尋條件的項目。' : (isBin ? '資源回收筒是空的' : '這個資料夾是空的。')}</div>`;
-    }
+    if (!items.length) return `<div class="h-full flex items-center justify-center text-xs t-muted">${st.query || st.filter ? '沒有符合搜尋條件的項目。' : (isBin ? '資源回收筒是空的' : '這個資料夾是空的。')}</div>`;
     const sel = id => st.selected === id ? 'bg-[var(--bg-card-active)] outline outline-1 outline-[var(--accent)]' : 'bg-card-hover';
     if (st.view === 'grid') {
         return `<div class="grid gap-1" style="grid-template-columns:repeat(auto-fill,minmax(96px,1fr))">${items.map(f => `
@@ -3517,12 +3575,13 @@ function explorerContentHtml(winObj) {
                 <div class="text-[11.5px] t-primary text-center leading-tight line-clamp-2 break-all">${escapeHtml(f.name)}</div>
             </div>`).join('')}</div>`;
     }
+    const cols = 'minmax(0,2.4fr) minmax(0,1.4fr) minmax(0,1fr) 70px';
     return `
-        <div class="grid text-[11px] t-muted px-2 pb-1 border-b b-sub mb-1" style="grid-template-columns:minmax(0,2.4fr) minmax(0,1.4fr) minmax(0,1fr) 70px">
+        <div class="grid text-[11px] t-muted px-2 pb-1 border-b b-sub mb-1" style="grid-template-columns:${cols}">
             <span>名稱</span><span>${isBin ? '原始位置' : '修改日期'}</span><span>類型</span><span class="text-right">大小</span>
         </div>
         ${items.map(f => `
-        <div data-id="${f.id}" class="grid items-center px-2 h-8 rounded-md text-xs ${sel(f.id)}" style="grid-template-columns:minmax(0,2.4fr) minmax(0,1.4fr) minmax(0,1fr) 70px">
+        <div data-id="${f.id}" class="grid items-center px-2 h-8 rounded-md text-xs ${sel(f.id)}" style="grid-template-columns:${cols}">
             <span class="flex items-center gap-2 min-w-0"><span class="w-5 h-5 shrink-0">${fileIcon(f)}</span><span class="truncate t-primary">${escapeHtml(f.name)}</span></span>
             <span class="t-secondary truncate">${isBin ? escapeHtml(f.origin || '—') : escapeHtml(f.modified)}</span>
             <span class="t-secondary truncate">${fileTypeLabel(f)}</span>
@@ -3530,29 +3589,42 @@ function explorerContentHtml(winObj) {
         </div>`).join('')}`;
 }
 
+function explorerDetailsHtml(winObj) {
+    const st = winObj.state;
+    const sel = (VFS[st.path] || []).find(f => f.id === st.selected);
+    const name = st.path.split('/').pop();
+    const n = st.path === '常用' ? 6 : st.path === '本機' ? 7 : explorerItems(st).length;
+    const row = (k, v) => `<div class="flex justify-between gap-3 py-1 text-xs"><span class="t-muted">${k}</span><span class="t-primary text-right truncate">${escapeHtml(v)}</span></div>`;
+    return `
+        <div class="h-44 flex items-center justify-center bg-surf3 shrink-0"><div class="w-28 h-28">${sel ? fileIcon(sel) : APP_ICONS[pathIco(st.path)]}</div></div>
+        <div class="p-4 overflow-y-auto">
+            <div class="text-base font-semibold t-primary mb-3 break-all">${sel ? escapeHtml(sel.name) : `${name} (${n} 個項目)`}</div>
+            ${sel ? `<div class="rounded-lg bg-card border b-sub px-3 py-2">${row('類型', fileTypeLabel(sel))}${row('大小', sel.size)}${row('修改日期', sel.modified)}</div>`
+                  : `<div class="flex gap-3 items-start rounded-lg bg-card border b-sub p-3 text-xs t-primary"><span class="w-4 h-4 mt-0.5 shrink-0 t-secondary">${UI_ICONS.info}</span><span>選取單一檔案以取得詳細資訊並共用您的雲端內容。</span></div>`}
+        </div>`;
+}
+
 function explorerCmdHtml(winObj) {
     const st = winObj.state;
-    const isBin = st.path === '資源回收筒';
-    const isPC = st.path === '本機';
+    const isBin = st.path === '資源回收筒', virt = isVirt(st.path);
     const hasSel = !!(st.selected && (VFS[st.path] || []).some(f => f.id === st.selected));
-    const btn = (cmd, ico, label, enabled = true) => `
-        <button data-cmd="${cmd}" ${enabled ? '' : 'disabled'} class="flex items-center gap-1.5 px-2 h-7 rounded-md text-xs t-primary ${enabled ? 'bg-card-hover' : 'opacity-40'}">
-            <span class="w-3.5 h-3.5 shrink-0">${ico}</span><span class="tb-hide-sm">${label}</span>
+    const btn = (cmd, ico, label, enabled = true, text = false, drop = false, on = false) => `
+        <button data-cmd="${cmd}" ${enabled ? '' : 'disabled'} title="${label}" class="flex items-center gap-1.5 px-2.5 h-8 rounded-md text-xs t-primary ${enabled ? (on ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover') : 'opacity-40'}">
+            <span class="w-4 h-4 shrink-0">${ico}</span>${text ? `<span class="tb-hide-sm">${label}</span>` : ''}${drop ? `<span class="w-3 h-3 t-muted">${UI_ICONS.chevronDown}</span>` : ''}
         </button>`;
+    const sep = '<span class="w-px h-5 bg-[var(--border-strong)] mx-1.5"></span>';
     if (isBin) {
-        return btn('restore', UI_ICONS.undo, '還原選取的項目', hasSel) +
-               btn('restoreall', UI_ICONS.history, '還原所有項目', VFS['資源回收筒'].length > 0) +
-               btn('foreverdel', UI_ICONS.trash, '永久刪除', hasSel) +
-               btn('empty', UI_ICONS.trash, '清空資源回收筒', VFS['資源回收筒'].length > 0);
+        const has = VFS['資源回收筒'].length > 0;
+        return btn('restore', UI_ICONS.undo, '還原選取的項目', hasSel, true) + btn('restoreall', UI_ICONS.history, '還原所有項目', has, true) +
+               btn('foreverdel', UI_ICONS.trash, '永久刪除', hasSel, true) + btn('empty', UI_ICONS.trash, '清空資源回收筒', has, true);
     }
-    return btn('newfolder', UI_ICONS.folderPlus, '新增資料夾', !isPC) +
-           btn('newtxt', UI_ICONS.plus, '新增文字文件', !isPC) +
-           '<span class="w-px h-4 bg-[var(--border-strong)] mx-1"></span>' +
+    return btn('new', UI_ICONS.plusCircle, '新增', !virt, true, true) + sep +
            btn('cut', UI_ICONS.cut, '剪下', hasSel) + btn('copy', UI_ICONS.copy, '複製', hasSel) +
-           btn('paste', UI_ICONS.paste, '貼上', !!STATE.clipboard && !isPC) +
-           btn('rename', UI_ICONS.rename, '重新命名', hasSel) + btn('delete', UI_ICONS.trash, '刪除', hasSel) +
-           '<span class="flex-1"></span>' +
-           btn('view', st.view === 'list' ? UI_ICONS.viewGrid : UI_ICONS.viewList, st.view === 'list' ? '大圖示' : '詳細資料', !isPC);
+           btn('paste', UI_ICONS.paste, '貼上', !!STATE.clipboard && !virt) + btn('rename', UI_ICONS.rename, '重新命名', hasSel) +
+           btn('share', UI_ICONS.share, '共用', hasSel) + btn('delete', UI_ICONS.trash, '刪除', hasSel) + sep +
+           btn('sort', UI_ICONS.sort, '排序', !virt, true, true) + btn('viewm', UI_ICONS.viewGrid, '檢視', !virt, true, true) +
+           btn('filter', UI_ICONS.filter, '篩選', !virt, true, true) + sep + btn('more', UI_ICONS.more3, '查看更多') +
+           '<span class="flex-1"></span>' + btn('details', UI_ICONS.panel, '詳細資料', true, true, false, st.details);
 }
 
 function explorerRenderDynamic(winObj) {
@@ -3561,12 +3633,15 @@ function explorerRenderDynamic(winObj) {
     const st = winObj.state;
     body.querySelector('[data-region="cmd"]').innerHTML = explorerCmdHtml(winObj);
     body.querySelector('[data-region="content"]').innerHTML = explorerContentHtml(winObj);
-    const items = st.path === '本機' ? [] : (VFS[st.path] || []);
+    const det = body.querySelector('[data-region="details"]');
+    if (det) det.innerHTML = explorerDetailsHtml(winObj);
+    const items = VFS[st.path] || [];
     const sel = items.find(f => f.id === st.selected);
     body.querySelector('[data-region="status"]').textContent =
-        st.path === '本機' ? '5 個項目' : `${explorerItems(st).length} 個項目${sel ? `　|　已選取 1 個項目　${sel.size === '—' ? '' : sel.size}` : ''}`;
-    const title = st.path === '本機' ? '本機' : st.path.split('/').pop();
-    setWindowTitle(winObj, title);
+        st.path === '本機' ? '7 個項目' : st.path === '常用' ? '6 個項目' : `${explorerItems(st).length} 個項目${sel ? `　|　已選取 1 個項目　${sel.size === '—' ? '' : sel.size}` : ''}`;
+    setWindowTitle(winObj, st.path.split('/').pop());
+    const ti = winObj.el.querySelector('.win-title-icon');
+    if (ti) ti.innerHTML = APP_ICONS[pathIco(st.path)];
 }
 
 function explorerOpenItem(winObj, id) {
@@ -3576,17 +3651,27 @@ function explorerOpenItem(winObj, id) {
     if (f) openVfsFile(f, st.path);
 }
 
-function explorerCmd(winObj, cmd) {
+function explorerCmd(winObj, cmd, btn) {
     const st = winObj.state;
     const f = (VFS[st.path] || []).find(x => x.id === st.selected);
+    const r = btn ? btn.getBoundingClientRect() : { left: 200, bottom: 200 };
+    const menu = items => ctxMenuFromItems(items, r.left, r.bottom + 2);
+    const set = (k, v) => () => { st[k] = v; explorerRenderDynamic(winObj); };
     switch (cmd) {
         case 'newfolder': explorerCreateItem(st.path, 'folder'); break;
         case 'newtxt': explorerCreateItem(st.path, 'txt'); break;
+        case 'new': menu([['資料夾', () => explorerCmd(winObj, 'newfolder')], ['文字文件', () => explorerCmd(winObj, 'newtxt')]]); break;
         case 'cut': if (f) { vfsSetClipboard('cut', st.path, f.id); explorerRenderDynamic(winObj); } break;
         case 'copy': if (f) { vfsSetClipboard('copy', st.path, f.id); explorerRenderDynamic(winObj); } break;
         case 'paste': vfsPasteTo(st.path); break;
         case 'rename': if (f) openRenameDialog(st.path, f.id); break;
+        case 'share': if (f) showToast('共用', `「${f.name}」的共用連結已複製。`); break;
         case 'delete': if (f) { st.selected = null; vfsDeleteFile(st.path, f.id); } break;
+        case 'sort': menu([['名稱', set('sort', 'name')], ['修改日期', set('sort', 'mod')], ['類型', set('sort', 'type')], ['不排序', set('sort', '')]]); break;
+        case 'viewm': menu([['詳細資料', set('view', 'list')], ['大圖示', set('view', 'grid')]]); break;
+        case 'filter': menu([['全部', set('filter', '')], ['資料夾', set('filter', 'folder')], ['文字文件', set('filter', 'txt')], ['影像', set('filter', 'img')]]); break;
+        case 'more': menu([['重新整理', () => renderExplorer(winObj)], ['內容', () => f ? openPropertiesDialog(st.path, f.id) : showToast('內容', '請先選取一個項目。')]]); break;
+        case 'details': st.details = !st.details; renderExplorer(winObj); break;
         case 'view': st.view = st.view === 'list' ? 'grid' : 'list'; explorerRenderDynamic(winObj); break;
         case 'restore': if (f) { st.selected = null; binRestore(f.id); } break;
         case 'restoreall': binRestoreAll(); break;
@@ -3605,7 +3690,6 @@ function explorerCmd(winObj, cmd) {
 function explorerContextMenu(winObj, x, y, file) {
     const st = winObj.state;
     const isBin = st.path === '資源回收筒';
-    const menu = document.getElementById('context-menu');
     let items;
     if (file && isBin) {
         items = [['還原', () => binRestore(file.id)], ['永久刪除', () => binDeleteForever(file.id)],
@@ -3620,82 +3704,90 @@ function explorerContextMenu(winObj, x, y, file) {
         items = [['新增資料夾', () => explorerCmd(winObj, 'newfolder')], ['新增文字文件', () => explorerCmd(winObj, 'newtxt')],
                  ['貼上', () => vfsPasteTo(st.path)], [st.view === 'list' ? '檢視：大圖示' : '檢視：詳細資料', () => explorerCmd(winObj, 'view')]];
     }
-    menu.innerHTML = items.map((it, i) => `<div class="ctx-item" data-i="${i}"><span>${it[0]}</span></div>`).join('');
-    menu.querySelectorAll('.ctx-item').forEach(el => {
-        el.onclick = () => { hideContextMenu(); items[Number(el.dataset.i)][1](); };
-    });
-    positionContextMenu(menu, x, y);
+    ctxMenuFromItems(items, x, y);
 }
 
 function renderExplorer(winObj) {
     const body = getWinBody(winObj);
     if (!body) return;
     const st = winObj.state;
-    const isPC = st.path === '本機';
+    const virt = isVirt(st.path), isHome = st.path === '常用';
     const inPath = p => st.path === p || st.path.startsWith(p + '/');
-    const nav = (path, label, ico) => `
-        <div data-nav="${escapeHtml(path)}" class="flex items-center gap-2.5 px-2.5 h-8 rounded-md ${inPath(path) ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover'}">
-            <span class="w-4 h-4 shrink-0 accent-text">${ico}</span><span class="text-xs t-primary truncate">${label}</span>
+    const nav = (path, label, ico, o = {}) => `
+        <div data-nav="${escapeHtml(path)}" class="relative flex items-center gap-3 h-9 rounded-md text-xs t-primary ${o.ind ? 'pl-9 pr-2.5' : 'px-2.5'} ${inPath(path) && !o.noSel ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover'}">
+            ${inPath(path) && !o.noSel ? '<i class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full accent-bg"></i>' : ''}
+            <span class="w-5 h-5 shrink-0">${ico}</span><span class="truncate flex-1">${label}</span>${o.pin ? `<span class="w-3 h-3 t-muted">${UI_ICONS.pin}</span>` : ''}
         </div>`;
-    const crumbs = st.locked ? ['資源回收筒'] : ['本機'].concat(isPC ? [] : st.path.split('/'));
-    const crumbHtml = crumbs.map((c, i) => {
-        const target = i === 0 ? (st.locked ? '資源回收筒' : '本機') : crumbs.slice(1, i + 1).join('/');
-        return `<span data-crumb="${escapeHtml(target)}" class="px-1.5 h-6 rounded flex items-center bg-card-hover t-primary">${escapeHtml(c)}</span>` +
-               (i < crumbs.length - 1 ? `<span class="w-3 h-3 t-muted">${UI_ICONS.chevronRight}</span>` : '');
+    const crumbs = st.locked ? ['資源回收筒'] : isHome ? ['常用'] : ['本機'].concat(st.path === '本機' ? [] : st.path.split('/'));
+    const chev = `<span class="w-3 h-3 t-muted shrink-0">${UI_ICONS.chevronRight}</span>`;
+    const crumbHtml = `<span data-crumb="常用" class="w-5 h-5 shrink-0 mr-1">${APP_ICONS[st.locked ? pathIco(st.path) : isHome ? 'home' : 'thispc']}</span>` + crumbs.map((c, i) => {
+        const target = isHome ? '常用' : i === 0 ? (st.locked ? '資源回收筒' : '本機') : crumbs.slice(1, i + 1).join('/');
+        return chev + `<span data-crumb="${escapeHtml(target)}" class="px-1.5 h-6 rounded flex items-center bg-card-hover t-primary">${escapeHtml(c)}</span>`;
     }).join('');
-    const navBtn = (act, ico, enabled) => `<button data-act="${act}" class="w-8 h-8 rounded-md flex items-center justify-center ${enabled ? 'bg-card-hover t-primary' : 'opacity-35 t-primary'}"><span class="w-4 h-4">${ico}</span></button>`;
+    const navBtn = (act, ico, enabled) => `<button data-act="${act}" class="w-9 h-9 rounded-md flex items-center justify-center ${enabled ? 'bg-card-hover t-primary' : 'opacity-35 t-primary'}"><span class="w-4 h-4">${ico}</span></button>`;
+    const sv = (v, ico) => `<button data-view="${v}" class="w-6 h-6 rounded ${st.view === v ? 'bg-[var(--bg-card-active)]' : ''} flex items-center justify-center t-primary"><span class="w-3.5 h-3.5">${ico}</span></button>`;
 
     body.innerHTML = `
         <div class="flex flex-col h-full bg-surf2">
-            <div class="flex items-center gap-1.5 px-2 pt-2 pb-1.5 shrink-0">
-                ${st.locked ? '' : navBtn('back', UI_ICONS.arrowLeft, st.hIdx > 0) + navBtn('fwd', UI_ICONS.arrowRight, st.hIdx < st.history.length - 1) + navBtn('up', UI_ICONS.arrowUp, !isPC)}
-                <div class="flex-1 min-w-0 h-8 px-2 rounded-md bg-[var(--bg-input)] border b-sub flex items-center gap-1 text-xs overflow-hidden">${crumbHtml}</div>
-                <div class="relative w-44 shrink-0 tb-hide-sm">
-                    <span class="w-3.5 h-3.5 t-muted absolute left-2.5 top-1/2 -translate-y-1/2">${UI_ICONS.search}</span>
-                    <input data-role="search" value="${escapeHtml(st.query)}" placeholder="搜尋" class="w-full h-8 pl-8 pr-2 rounded-md bg-[var(--bg-input)] border b-sub focus:border-[var(--accent)] outline-none text-xs t-primary" />
+            <div class="flex items-center gap-1 px-2 py-1.5 shrink-0">
+                ${st.locked ? '' : navBtn('back', UI_ICONS.arrowLeft, st.hIdx > 0) + navBtn('fwd', UI_ICONS.arrowRight, st.hIdx < st.history.length - 1) + navBtn('up', UI_ICONS.arrowUp, !isHome) + navBtn('refresh', UI_ICONS.restart, true)}
+                <div class="flex-1 min-w-0 h-9 px-2.5 rounded-md bg-[var(--bg-input)] border b-sub flex items-center gap-1 text-xs overflow-hidden ml-1">${crumbHtml}</div>
+                <div class="relative w-64 shrink-0 tb-hide-sm ml-1">
+                    <input data-role="search" value="${escapeHtml(st.query)}" placeholder="搜尋 ${escapeHtml(crumbs[crumbs.length - 1])}" class="w-full h-9 pl-3 pr-8 rounded-md bg-[var(--bg-input)] border b-sub focus:border-[var(--accent)] outline-none text-xs t-primary" />
+                    <span class="w-3.5 h-3.5 t-secondary absolute right-2.5 top-1/2 -translate-y-1/2">${UI_ICONS.search}</span>
                 </div>
             </div>
-            <div data-region="cmd" class="flex items-center gap-0.5 px-2 py-1 border-b b-sub shrink-0 overflow-x-auto"></div>
+            <div data-region="cmd" class="flex items-center gap-0.5 px-2 h-11 border-y b-sub shrink-0 overflow-x-auto"></div>
             <div class="flex flex-1 min-h-0">
-                ${st.locked ? '' : `<aside class="w-44 shrink-0 border-r b-sub p-2 overflow-y-auto tb-hide-sm space-y-0.5">
-                    ${nav('桌面', '桌面', UI_ICONS.desktop)}${nav('下載', '下載', UI_ICONS.download)}
-                    ${nav('文件', '文件', UI_ICONS.document)}${nav('圖片', '圖片', UI_ICONS.image)}
-                    <div class="h-px bg-[var(--border-subtle)] my-2"></div>
-                    <div data-nav="本機" class="flex items-center gap-2.5 px-2.5 h-8 rounded-md ${isPC ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover'}"><span class="w-4 h-4 shrink-0">${APP_ICONS.thispc}</span><span class="text-xs t-primary">本機</span></div>
-                    <div data-nav="資源回收筒" class="flex items-center gap-2.5 px-2.5 h-8 rounded-md bg-card-hover"><span class="w-4 h-4 shrink-0 t-secondary">${UI_ICONS.trash}</span><span class="text-xs t-primary">資源回收筒</span></div>
+                ${st.locked ? '' : `<aside class="w-52 shrink-0 border-r b-sub p-2 overflow-y-auto tb-hide-sm space-y-0.5">
+                    ${nav('常用', '常用', APP_ICONS.home)}${nav('圖庫', '圖庫', APP_ICONS.fPics)}
+                    <div class="h-px bg-[var(--border-subtle)] my-2 mx-1"></div>
+                    ${PIN.map(([p, k]) => nav(p, p, APP_ICONS[k], { pin: 1 })).join('')}
+                    <div class="h-px bg-[var(--border-subtle)] my-2 mx-1"></div>
+                    ${nav('本機', '本機', APP_ICONS.thispc)}${nav('本機', 'OS (C:)', APP_ICONS.hdd, { ind: 1, noSel: 1 })}
+                    <div data-nav="net" class="flex items-center gap-3 px-2.5 h-9 rounded-md text-xs t-primary bg-card-hover"><span class="w-5 h-5 shrink-0">${APP_ICONS.network}</span>網路</div>
+                    <div data-nav="資源回收筒" class="flex items-center gap-3 px-2.5 h-9 rounded-md text-xs t-primary bg-card-hover"><span class="w-5 h-5 shrink-0">${APP_ICONS.recycleEmpty}</span>資源回收筒</div>
                 </aside>`}
-                <section data-region="content" class="flex-1 min-w-0 overflow-auto p-2.5 bg-surf"></section>
+                <section data-region="content" class="flex-1 min-w-0 overflow-auto p-3 bg-surf"></section>
+                ${st.details ? '<aside data-region="details" class="w-72 shrink-0 border-l b-sub bg-surf2 flex flex-col tb-hide-sm"></aside>' : ''}
             </div>
-            <div data-region="status" class="h-6 px-3 flex items-center text-[11px] t-muted border-t b-sub shrink-0"></div>
+            <div class="h-7 px-3 flex items-center justify-between border-t b-sub shrink-0">
+                <span data-region="status" class="text-[11px] t-muted"></span>
+                <span class="flex gap-0.5">${sv('list', UI_ICONS.viewList)}${sv('grid', UI_ICONS.viewGrid)}</span>
+            </div>
         </div>`;
 
     body.querySelectorAll('[data-nav]').forEach(el => el.onclick = () => {
-        if (el.dataset.nav === '資源回收筒') openApp('recyclebin');
-        else explorerNavigate(winObj, el.dataset.nav);
+        const p = el.dataset.nav;
+        if (p === '資源回收筒') openApp('recyclebin');
+        else if (p === 'net') showToast('網路', '找不到其他網路裝置。');
+        else explorerNavigate(winObj, p);
     });
     body.querySelectorAll('[data-crumb]').forEach(el => el.onclick = () => explorerNavigate(winObj, el.dataset.crumb));
     body.querySelectorAll('[data-act]').forEach(el => el.onclick = () => {
         const a = el.dataset.act;
         if (a === 'back' && st.hIdx > 0) { st.hIdx--; explorerNavigate(winObj, st.history[st.hIdx], false); }
         else if (a === 'fwd' && st.hIdx < st.history.length - 1) { st.hIdx++; explorerNavigate(winObj, st.history[st.hIdx], false); }
-        else if (a === 'up' && !isPC) {
+        else if (a === 'refresh') renderExplorer(winObj);
+        else if (a === 'up' && !isHome) {
             const parts = st.path.split('/');
             parts.pop();
-            explorerNavigate(winObj, parts.length ? parts.join('/') : '本機');
+            explorerNavigate(winObj, parts.length ? parts.join('/') : (st.path === '本機' ? '常用' : '本機'));
         }
     });
-    body.querySelector('[data-role="search"]').addEventListener('input', (e) => {
-        st.query = e.target.value;
-        explorerRenderDynamic(winObj);
-    });
-    body.querySelector('[data-region="cmd"]').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-cmd]');
-        if (b && !b.disabled) explorerCmd(winObj, b.dataset.cmd);
+    const search = body.querySelector('[data-role="search"]');
+    if (search) search.addEventListener('input', (e) => { st.query = e.target.value; explorerRenderDynamic(winObj); });
+    body.firstElementChild.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-cmd]'), t = e.target.closest('[data-ptab]'), v = e.target.closest('[data-view]');
+        if (b && !b.disabled) explorerCmd(winObj, b.dataset.cmd, b);
+        if (t) st.htab = t.dataset.ptab;
+        if (v) st.view = v.dataset.view;
+        if (t || v) explorerRenderDynamic(winObj);
     });
     const region = body.querySelector('[data-region="content"]');
     region.addEventListener('click', (e) => {
         const row = e.target.closest('[data-id]');
-        if (!row) { st.selected = null; explorerRenderDynamic(winObj); return; }
+        if (!row) { if (!e.target.closest('[data-ptab]')) { st.selected = null; explorerRenderDynamic(winObj); } return; }
         const id = row.dataset.id, now = Date.now();
         if (st.lastClick.id === id && now - st.lastClick.t < 420) {
             st.lastClick = { id: null, t: 0 };
@@ -3707,7 +3799,7 @@ function renderExplorer(winObj) {
     });
     region.addEventListener('contextmenu', (e) => {
         e.preventDefault(); e.stopPropagation();
-        if (isPC) return;
+        if (virt) return;
         const row = e.target.closest('[data-id]');
         const f = row ? (VFS[st.path] || []).find(x => x.id === row.dataset.id) : null;
         if (f) { st.selected = f.id; explorerRenderDynamic(winObj); }
@@ -4033,7 +4125,7 @@ function mountTerminal(winObj) {
     const input = body.querySelector('[data-term="input"]');
     const promptEl = body.querySelector('[data-term="prompt"]');
 
-    const promptText = () => `PS C:\\Users\\User${st.cwd ? '\\' + st.cwd.replace(/\//g, '\\') : ''}> `;
+    const promptText = () => `PS C:\\Users\\admin${st.cwd ? '\\' + st.cwd.replace(/\//g, '\\') : ''}> `;
     const setPrompt = () => { promptEl.innerHTML = `<span style="color:#e5e5e5">${escapeHtml(promptText())}</span>`; };
     const print = (text = '', color) => {
         String(text).split('\n').forEach(line => {
@@ -4053,7 +4145,7 @@ function mountTerminal(winObj) {
     const resolveDir = (arg) => {
         let a = (arg || '').trim().replace(/^["']|["']$/g, '').replace(/\\/g, '/');
         if (a === '' || a === '~') return '';
-        a = a.replace(/^C:\/Users\/User\/?/i, '');
+        a = a.replace(/^C:\/Users\/admin\/?/i, '');
         let parts = (arg && /^(\/|[A-Za-z]:)/.test(arg.trim()) ? [] : (st.cwd ? st.cwd.split('/') : []));
         if (/^~\//.test(a)) { parts = []; a = a.slice(2); }
         for (const seg of a.split('/')) {
@@ -4109,7 +4201,7 @@ function mountTerminal(winObj) {
         cls() { out.innerHTML = ''; },
         dir() {
             const items = dirItems(st.cwd);
-            print(`\n    目錄: C:\\Users\\User${st.cwd ? '\\' + st.cwd.replace(/\//g, '\\') : ''}\n`);
+            print(`\n    目錄: C:\\Users\\admin${st.cwd ? '\\' + st.cwd.replace(/\//g, '\\') : ''}\n`);
             print('Mode     LastWriteTime         Length Name');
             print('----     -------------         ------ ----');
             if (!items.length) return;
@@ -4122,10 +4214,10 @@ function mountTerminal(winObj) {
         },
         cd(args) {
             const target = resolveDir(args.join(' '));
-            if (target === null) return err(`cd : 找不到路徑 'C:\\Users\\User\\${args.join(' ')}'，因為它不存在。`);
+            if (target === null) return err(`cd : 找不到路徑 'C:\\Users\\admin\\${args.join(' ')}'，因為它不存在。`);
             st.cwd = target; setPrompt();
         },
-        pwd() { print(`\nPath\n----\nC:\\Users\\User${st.cwd ? '\\' + st.cwd.replace(/\//g, '\\') : ''}\n`); },
+        pwd() { print(`\nPath\n----\nC:\\Users\\admin${st.cwd ? '\\' + st.cwd.replace(/\//g, '\\') : ''}\n`); },
         type(args) {
             if (!args.length) return err('type : 請指定檔案名稱。');
             const f = findFile(args.join(' '));
@@ -4159,7 +4251,7 @@ function mountTerminal(winObj) {
             vfsDeleteFile(st.cwd, f.id);
         },
         echo(args) { print(args.join(' ')); },
-        whoami() { print('desktop-w11\\user'); },
+        whoami() { print('desktop-w11\\admin'); },
         hostname() { print('DESKTOP-W11-24H2'); },
         date() { print(new Date().toLocaleString('zh-TW', { dateStyle: 'full', timeStyle: 'medium', hour12: false })); },
         ver() { print('\nMicrosoft Windows [版本 10.0.26100.2033]\n'); },
@@ -4231,7 +4323,7 @@ function mountTerminal(winObj) {
         },
         neofetch() {
             const logo = ['        ,.=:!!t3Z3z.,     ', '       :tt:::tt333EE3     ', '       Et:::ztt33EEEL @Ee.,', '      ;tt:::tt333EE7 ;EEEEEEttttt33#', '     :Et:::zt333EEQ. $EEEEEEttttt33QL', '     it::::tt333EEF @EEEEEEttttt33F ', '    ;3=*^```"*4EEV :EEEEEEttttt33@. ', '    ,.=::::!t=., ` @EEEEEEtttz33QF  ', '   ;::::::::zt33)   "4EEEtttji3P*   ', '  :t::::::::tt33.:Z3z..  ``` ,..g.   ', '  i::::::::zt33F AEEEtttt::::ztF    ', ' ;:::::::::t33V ;EEEttttt::::t3     ', ' E::::::::zt33L @EEEtttt::::z3F     ', '{3=*^```"*4E3) ;EEEtttt:::::tZ`     ', '             ` :EEEEtttt::::z7      ', '                 "VEzjt:;;z>*`      '];
-            const infoL = ['user@DESKTOP-W11-24H2', '---------------------', 'OS: Windows 11 專業版 24H2 x86_64', 'Kernel: 10.0.26100.2033', `Uptime: ${Math.floor(performance.now() / 60000)} 分鐘`, 'Shell: PowerShell 7.4', 'Resolution: ' + window.innerWidth + 'x' + window.innerHeight, `Theme: ${STATE.theme === 'dark' ? '深色' : '淺色'} (Fluent)`, 'CPU: 模擬 8 核心 @ 3.40GHz', 'Memory: 6.1 GiB / 16.0 GiB'];
+            const infoL = ['admin@DESKTOP-W11-24H2', '----------------------', 'OS: Windows 11 專業版 24H2 x86_64', 'Kernel: 10.0.26100.2033', `Uptime: ${Math.floor(performance.now() / 60000)} 分鐘`, 'Shell: PowerShell 7.4', 'Resolution: ' + window.innerWidth + 'x' + window.innerHeight, `Theme: ${STATE.theme === 'dark' ? '深色' : '淺色'} (Fluent)`, 'CPU: 模擬 8 核心 @ 3.40GHz', 'Memory: 6.1 GiB / 16.0 GiB'];
             logo.forEach((l, i) => {
                 const d = document.createElement('div');
                 d.className = 'whitespace-pre';
@@ -4814,7 +4906,7 @@ function edgePageHtml(url) {
         const news = [['Windows 11 24H2 功能導覽', '#2563eb', '#0f172a'], ['提升工作效率的 10 個快速鍵', '#7c3aed', '#1e1b4b'], ['如何自訂你的桌面與工作列', '#059669', '#052e16']];
         return `
             <div class="min-h-full flex flex-col items-center px-6 pt-10 pb-8" style="background:radial-gradient(circle at 50% 0%, rgba(var(--accent-rgb),0.18), transparent 55%)">
-                <div class="text-2xl font-semibold t-primary mb-5">${new Date().getHours() < 12 ? '早安' : new Date().getHours() < 18 ? '午安' : '晚安'}，使用者</div>
+                <div class="text-2xl font-semibold t-primary mb-5">${new Date().getHours() < 12 ? '早安' : new Date().getHours() < 18 ? '午安' : '晚安'}，admin</div>
                 <div class="relative w-full max-w-xl mb-7">
                     <span class="w-4 h-4 t-muted absolute left-4 top-1/2 -translate-y-1/2">${UI_ICONS.search}</span>
                     <input data-searchbox placeholder="在 Bing 搜尋或輸入網址" class="w-full h-11 pl-11 pr-4 rounded-full bg-[var(--bg-input)] border b-str focus:border-[var(--accent)] outline-none text-sm t-primary shadow" />
@@ -4950,7 +5042,22 @@ function renderEdge(winObj) {
 /* ============================================================================
    19. 設定
 ============================================================================ */
+const _g = (g) => `<svg viewBox="0 0 24 24" class="w-full h-full">${g}</svg>`;
+const SICO = {
+    desktop: _g('<rect x="2" y="4" width="20" height="13" rx="2" fill="#2a9df4"/><rect x="2" y="4" width="20" height="4" rx="2" fill="#7ccbff"/><rect x="8" y="18.5" width="8" height="2" rx="1" fill="#8a96a5"/>'),
+    bluetooth: _g('<circle cx="12" cy="12" r="10.5" fill="#1a73e8"/><path d="M8.3 8.3l7.4 7.4L12 19.4V4.6l3.7 3.7-7.4 7.4" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>'),
+    wifi: _g('<path d="M2 9a14 14 0 0 1 20 0M5.5 12.5a9 9 0 0 1 13 0M9 16a4.5 4.5 0 0 1 6 0" fill="none" stroke="#2a9df4" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="19.6" r="1.7" fill="#2a9df4"/>'),
+    palette: _g('<path d="M21 3L10 14l2.5 2.5L23 5z" fill="#e5a14d" transform="translate(-2 0)"/><path d="M9 14.5c-3.2 0-4.5 2-4.5 4S3.5 21 2.5 21.5C7.5 23 12 21 12 17z" fill="#3b86f0"/>'),
+    apps: _g('<rect x="2.5" y="12" width="8.5" height="8.5" rx="1.5" fill="#2a9df4"/><rect x="2.5" y="3" width="8.5" height="8" rx="1.5" fill="#8a96a5"/><rect x="12" y="12" width="8.5" height="8.5" rx="1.5" fill="#8a96a5"/><circle cx="16.5" cy="7.5" r="4.3" fill="#9d6be8"/>'),
+    user: _g('<circle cx="12" cy="7.5" r="4.6" fill="#2ec4a1"/><path d="M3.5 21a8.5 7.5 0 0 1 17 0z" fill="#1f9fd0"/>'),
+    clock: _g('<circle cx="11" cy="11" r="9" fill="#2a9df4"/><path d="M11 2a13 13 0 0 1 0 18M2 11h18" fill="none" stroke="#cfe8ff" stroke-width="1"/><circle cx="17" cy="17" r="5.5" fill="#fff"/><path d="M17 13.8V17l2.2 1.3" fill="none" stroke="#1a73e8" stroke-width="1.6" stroke-linecap="round"/>'),
+    gamepad: _g('<rect x="2" y="6.5" width="20" height="11.5" rx="5.7" fill="#a0abb9"/><path d="M7 9.8v5M4.5 12.3h5" stroke="#2b3038" stroke-width="1.6" stroke-linecap="round"/><circle cx="16" cy="11" r="1.2" fill="#2b3038"/><circle cx="18.6" cy="13.5" r="1.2" fill="#2b3038"/>'),
+    accessibility: _g('<circle cx="12" cy="4.5" r="2.4" fill="#2a9df4"/><path d="M4 8.5h16M12 8.5V14l-3.5 7.5M12 14l3.5 7.5" fill="none" stroke="#2a9df4" stroke-width="2.4" stroke-linecap="round"/>'),
+    shield: _g('<path d="M12 2l8 3v6c0 5-3.5 9-8 11-4.5-2-8-6-8-11V5z" fill="#8a96a5"/><path d="M12 2l8 3v6c0 5-3.5 9-8 11z" fill="#b9c3cf"/>'),
+    download: _g('<circle cx="12" cy="12" r="10.5" fill="#1a8cf0"/><path d="M7.5 12a4.5 4.5 0 0 1 8-2.8M16.5 12a4.5 4.5 0 0 1-8 2.8M16 6.5v3h-3M8 17.5v-3h3" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>')
+};
 const SETTINGS_TABS = [
+    { id: 'home', label: '首頁', ico: 'home' },
     { id: 'system', label: '系統', ico: 'desktop' },
     { id: 'bluetooth', label: '藍牙與裝置', ico: 'bluetooth' },
     { id: 'network', label: '網路與網際網路', ico: 'wifi' },
@@ -4958,6 +5065,7 @@ const SETTINGS_TABS = [
     { id: 'apps', label: '應用程式', ico: 'apps' },
     { id: 'accounts', label: '帳戶', ico: 'user' },
     { id: 'time', label: '時間與語言', ico: 'clock' },
+    { id: 'gaming', label: '遊戲', ico: 'gamepad' },
     { id: 'accessibility', label: '協助工具', ico: 'accessibility' },
     { id: 'privacy', label: '隱私權與安全性', ico: 'shield' },
     { id: 'update', label: 'Windows Update', ico: 'download' }
@@ -4966,7 +5074,7 @@ const ACCENT_CHOICES = [
     ['#60cdff', '96, 205, 255', '#000000'], ['#0067c0', '0, 103, 192', '#ffffff'], ['#8e6fe8', '142, 111, 232', '#000000'],
     ['#e3008c', '227, 0, 140', '#ffffff'], ['#ff8c00', '255, 140, 0', '#000000'], ['#10b981', '16, 185, 129', '#000000'], ['#e74856', '231, 72, 86', '#ffffff']
 ];
-const SET_EXTRA = { privacy: { loc: true, diag: false, ads: false }, update: { checking: false, last: '今天 02:12' }, a11y: { bigText: false, contrast: false } };
+const SET_EXTRA = { privacy: { loc: true, diag: false, ads: false }, update: { checking: false, last: '今天 02:12' }, game: { gmode: true, gbar: false }, a11y: { bigText: false, contrast: false } };
 
 function renderSettingsContent(winObj) {
     const body = getWinBody(winObj);
@@ -4987,11 +5095,46 @@ function renderSettingsContent(winObj) {
         <div class="flex items-center gap-3 w-48"><span class="w-4 h-4 t-secondary shrink-0">${ico}</span>
         <input type="range" min="0" max="100" value="${val}" class="win-slider ${cls}-slider flex-1" data-slider="${cls}" />
         <span class="${cls}-val text-[11px] t-secondary w-8 text-right">${val}%</span></div>`;
-    const h = (t) => `<div class="text-xl font-semibold t-primary mb-4 mt-1">${t}</div>`;
+    const h = (t) => `<div class="text-[28px] leading-9 font-semibold t-primary mt-1 mb-5">${t}</div>`;
     const sub = (t) => `<div class="text-xs font-semibold t-primary mt-4 mb-2">${t}</div>`;
     let html = '';
 
-    if (st.tab === 'system') {
+    if (st.tab === 'home') {
+        const wp = WALLPAPERS.find(w => w.id === STATE.wallpaperId) || WALLPAPERS[0];
+        const th = (svg, p) => svg.replace(/id="/g, `id="${p}`).replace(/url\(#/g, `url(#${p}`);
+        const row = (ico, title, sub, right, go) => `
+            <div ${go ? `data-go="${go}"` : ''} class="flex items-center gap-4 px-5 h-[60px] border-t b-sub ${go ? 'bg-card-hover' : ''}">
+                <span class="w-5 h-5 shrink-0 t-primary">${ico}</span>
+                <div class="flex-1 min-w-0"><div class="text-[13px] t-primary">${title}</div>${sub ? `<div class="text-[11px] t-muted">${sub}</div>` : ''}</div>${right}
+            </div>`;
+        const chev = `<span class="w-3.5 h-3.5 t-secondary">${UI_ICONS.chevronRight}</span>`;
+        const panel = (title, desc, rows) => `<div class="rounded-lg bg-card border b-sub overflow-hidden"><div class="px-5 py-5"><div class="text-lg font-semibold t-primary">${title}</div><div class="text-xs t-secondary mt-1">${desc}</div></div>${rows}</div>`;
+        const btDevs = STATE.bluetooth ? STATE.btDevices.slice(0, 2).map(d => row(UI_ICONS[d.ico] || UI_ICONS.desktop, escapeHtml(d.name), d.connected ? '已連線' : '已配對', `<span class="w-4 h-4 t-muted">${UI_ICONS.more3}</span>`)).join('') : '';
+        html = h('首頁') + `
+            <div class="flex flex-wrap items-center gap-x-8 gap-y-3 mb-5">
+                <div class="w-36 h-20 rounded-md overflow-hidden border-2 border-[var(--border-strong)] shrink-0 pointer-events-none">${th(wp.svg, 'dv_')}</div>
+                <div class="min-w-0 flex-1"><div class="text-xl font-semibold t-primary">DESKTOP-W11-24H2</div><div class="text-xs t-secondary">Windows 11 專業版 24H2</div><span data-go="system" class="text-xs accent-text cursor-pointer">檢視裝置規格</span></div>
+                <div data-go="network" class="flex items-center gap-3 cursor-pointer"><span class="w-6 h-6 accent-text">${UI_ICONS.wifi}</span><div><div class="text-[13px] font-semibold t-primary">${STATE.wifi ? escapeHtml(STATE.wifiSsid) : 'Wi-Fi 已關閉'}</div><div class="text-[11px] t-muted">${STATE.wifi ? '已連線・已加密' : '未連線'}</div></div></div>
+                <div data-go="update" class="flex items-center gap-3 cursor-pointer"><span class="w-6 h-6 accent-text">${UI_ICONS.restart}</span><div><div class="text-[13px] font-semibold t-primary">Windows Update</div><div class="text-[11px] t-muted">上次檢查：${SET_EXTRA.update.last}</div></div></div>
+            </div>
+            <div class="grid gap-3.5 items-start" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+                <div class="space-y-3.5">
+                    ${panel('常用設定', '你最近經常調整的項目',
+                        row(UI_ICONS.desktop, '顯示器', '', chev, 'system') + row(UI_ICONS.volume, '音量與音效', '', chev, 'system') +
+                        row(UI_ICONS.sleep, '夜間光線', '', toggle('nightLight', STATE.nightLight)))}
+                    <div class="rounded-lg bg-card border b-sub overflow-hidden">
+                        <div class="px-5 pt-5 pb-3 text-lg font-semibold t-primary">自訂你的裝置</div>
+                        <div class="grid grid-cols-3 gap-2 px-5 pb-4">${WALLPAPERS.slice(0, 6).map(w => `
+                            <div data-wp="${w.id}" class="relative h-[72px] rounded-md overflow-hidden border-2 cursor-pointer ${STATE.wallpaperId === w.id ? 'accent-border' : 'border-transparent'}">${th(w.svg, 'hw_')}
+                                <i class="absolute right-1.5 bottom-1.5 w-7 h-5 rounded-sm bg-[var(--bg-surface-2)] opacity-90"><b class="block w-3.5 h-1 rounded-full accent-bg mx-auto mt-2"></b></i></div>`).join('')}</div>
+                        ${row(UI_ICONS.palette, '色彩模式', '', `<select data-sel="mode" class="h-8 px-2 rounded-md bg-[var(--bg-surface-2)] border b-str text-xs t-primary outline-none w-36"><option value="dark" ${STATE.theme === 'dark' ? 'selected' : ''}>深色</option><option value="light" ${STATE.theme === 'light' ? 'selected' : ''}>淺色</option></select>`)}
+                    </div>
+                </div>
+                ${panel('藍牙裝置', '管理、新增及移除裝置',
+                    row(UI_ICONS.bluetooth, '藍牙', STATE.bluetooth ? '已開啟' : '已關閉', `<span class="text-xs t-primary mr-1">${STATE.bluetooth ? '開啟' : '關閉'}</span>${toggle('bluetooth', STATE.bluetooth)}`) + btDevs +
+                    row(UI_ICONS.more3, '檢視所有裝置', '', `<button class="px-4 h-8 rounded-md text-xs t-primary bg-[var(--bg-card-active)]">新增裝置</button>${chev}`, 'bluetooth'))}
+            </div>`;
+    } else if (st.tab === 'system') {
         html = h('系統') + `
             <div class="flex items-center gap-4 p-4 rounded-xl bg-card border b-sub mb-4">
                 <div class="w-16 h-16 shrink-0 t-primary">${APP_ICONS.thispc}</div>
@@ -5047,8 +5190,8 @@ function renderSettingsContent(winObj) {
     } else if (st.tab === 'accounts') {
         html = h('帳戶') + `
             <div class="flex items-center gap-4 p-4 rounded-xl bg-card border b-sub mb-3">
-                <div class="w-16 h-16 rounded-full bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-800 flex items-center justify-center text-2xl font-semibold text-white">U</div>
-                <div><div class="text-base font-semibold t-primary">使用者 (Admin)</div><div class="text-xs t-muted">本機帳戶　・　系統管理員</div></div>
+                <div class="w-16 h-16 rounded-full overflow-hidden">${APP_ICONS.avatar}</div>
+                <div><div class="text-base font-semibold t-primary">admin</div><div class="text-xs t-muted">本機帳戶　・　系統管理員</div></div>
             </div>` + card('登入選項', 'PIN (Windows Hello)、密碼', '', UI_ICONS.lock)
             + `<button data-lock class="mt-2 px-4 h-8 rounded-md accent-bg text-xs font-semibold">立即鎖定</button>`;
     } else if (st.tab === 'time') {
@@ -5056,6 +5199,11 @@ function renderSettingsContent(winObj) {
             + card('語言', '中文 (繁體，台灣)', '', UI_ICONS.globe)
             + card('輸入法', `微軟注音輸入法（目前：${STATE.ime}）`, `<button data-ime class="px-3 h-7 rounded-md text-xs bg-card bg-card-hover border b-str t-primary">切換 中/英</button>`, UI_ICONS.code)
             + card('區域', '台灣', '', UI_ICONS.home);
+    } else if (st.tab === 'gaming') {
+        const g = SET_EXTRA.game;
+        html = h('遊戲') + card('遊戲模式', '最佳化電腦以提升遊戲效能', toggle('gmode', g.gmode), UI_ICONS.gamepad)
+            + card('遊戲列', '使用控制器或快速鍵快速開啟遊戲工具', toggle('gbar', g.gbar), UI_ICONS.code)
+            + card('擷取畫面', '調整錄製與螢幕擷取設定', '', UI_ICONS.image);
     } else if (st.tab === 'accessibility') {
         html = h('協助工具') + card('協助工具快速設定', '在快速設定中顯示協助工具選項', toggle('accessibility', STATE.accessibility), UI_ICONS.accessibility)
             + card('放大文字', '讓整個介面的文字稍微放大', toggle('bigText', SET_EXTRA.a11y.bigText), UI_ICONS.zoomIn)
@@ -5078,16 +5226,22 @@ function renderSettingsContent(winObj) {
 
     body.innerHTML = `
         <div class="flex h-full bg-surf2">
-            <aside class="w-52 shrink-0 border-r b-sub p-2 overflow-y-auto tb-hide-sm">
-                <div class="flex items-center gap-2.5 px-2 py-3 mb-1"><div class="w-9 h-9 rounded-full bg-gradient-to-br from-sky-400 to-indigo-700 flex items-center justify-center text-white font-semibold">U</div><div class="text-xs t-primary font-medium">使用者</div></div>
-                ${SETTINGS_TABS.map(t => `<div data-stab="${t.id}" class="flex items-center gap-2.5 px-2.5 h-9 rounded-md ${st.tab === t.id ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover'}">
-                    <span class="w-4 h-4 shrink-0 ${st.tab === t.id ? 'accent-text' : 't-secondary'}">${UI_ICONS[t.ico] || ''}</span><span class="text-xs t-primary truncate">${t.label}</span></div>`).join('')}
+            <aside class="w-64 shrink-0 px-2 pb-2 overflow-y-auto tb-hide-sm">
+                <div class="flex items-center gap-4 px-3 py-4 mb-1"><div class="w-14 h-14 rounded-full overflow-hidden shrink-0">${APP_ICONS.avatar}</div><div class="min-w-0"><div class="text-[15px] font-semibold t-primary truncate">admin</div><div class="text-xs t-muted">本機帳戶</div></div></div>
+                ${SETTINGS_TABS.map(t => `<div data-stab="${t.id}" class="relative flex items-center gap-4 px-3 h-10 rounded-md ${st.tab === t.id ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover'}">
+                    ${st.tab === t.id ? '<i class="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-4 rounded-full accent-bg"></i>' : ''}
+                    <span class="w-5 h-5 shrink-0">${t.ico === 'home' ? APP_ICONS.home : SICO[t.ico]}</span><span class="text-[13px] t-primary truncate">${t.label}</span></div>`).join('')}
             </aside>
-            <section data-set="content" class="flex-1 min-w-0 overflow-y-auto p-5 bg-surf">${html}</section>
+            <section data-set="content" class="flex-1 min-w-0 overflow-y-auto px-6 pt-2 pb-6">${html}</section>
         </div>`;
     const content = body.querySelector('[data-set="content"]');
     content.scrollTop = sc;
     body.querySelectorAll('[data-stab]').forEach(el => el.onclick = () => { st.tab = el.dataset.stab; renderSettingsContent(winObj); });
+    content.querySelectorAll('[data-go]').forEach(el => el.addEventListener('click', (e) => {
+        if (e.target.closest('.win-toggle,select')) return;
+        st.tab = el.dataset.go; renderSettingsContent(winObj);
+    }));
+    const md = content.querySelector('[data-sel="mode"]'); if (md) md.onchange = () => applyTheme(md.value);
     content.querySelectorAll('input[type="range"]').forEach(el => {
         updateSliderFill(el);
         el.addEventListener('input', () => { el.dataset.slider === 'sync-brightness' ? setBrightness(el.value) : setVolume(el.value); });
@@ -5097,6 +5251,7 @@ function renderSettingsContent(winObj) {
         if (['wifi', 'bluetooth', 'airplane', 'batterySaver', 'accessibility', 'nightLight'].includes(k)) toggleQsTile(k);
         else if (k === 'bigText') { SET_EXTRA.a11y.bigText = !SET_EXTRA.a11y.bigText; document.documentElement.style.fontSize = SET_EXTRA.a11y.bigText ? '15px' : ''; document.body.style.fontSize = SET_EXTRA.a11y.bigText ? '15px' : ''; refreshAllSettingsWindows(); }
         else if (k === 'contrast') { SET_EXTRA.a11y.contrast = !SET_EXTRA.a11y.contrast; document.body.style.filter = SET_EXTRA.a11y.contrast ? 'contrast(1.18)' : ''; refreshAllSettingsWindows(); }
+        else if (SET_EXTRA.game[k] !== undefined) { SET_EXTRA.game[k] = !SET_EXTRA.game[k]; refreshAllSettingsWindows(); }
         else if (SET_EXTRA.privacy[k] !== undefined) { SET_EXTRA.privacy[k] = !SET_EXTRA.privacy[k]; refreshAllSettingsWindows(); }
     });
     content.querySelectorAll('[data-bt]').forEach(el => el.onclick = () => toggleBtDevice(el.dataset.bt));
