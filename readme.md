@@ -1,15 +1,15 @@
-一個基於網頁的windows11系統模擬
+# 一個基於網頁的windows11系統模擬
 <br>
 github-pages
 <br>
 https://wwwbww800.github.io/windows-11-simulator/
 <br>
-#系統需求：
+## 系統需求：
 <br>
 建議使用（經過測試）<br>
 Google Chrome瀏覽器 Safari瀏覽器
 <br>
-##螢幕配備建議：
+## 螢幕配備建議：
 <br>
 經過測試可完美運行的：16:9 16:10螢幕比例
 <br>
