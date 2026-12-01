@@ -1066,6 +1066,18 @@
         .set-search:focus-within { border-color: var(--accent); }
         .set-search input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--text-primary); font-size: 13px; }
         .set-search svg { width: 16px; height: 16px; color: var(--text-secondary); }
+        /* Microsoft Edge 分頁整合標題列 */
+        .os-window.edgewin .win-titlebar { height: 40px; min-height: 40px; align-items: flex-end; padding-left: 8px; border-bottom: 0; background: var(--bg-surface-3); }
+        .os-window.edgewin .win-title-left { display: none; }
+        .os-window.edgewin .win-controls { align-self: flex-start; height: 32px; }
+        .edge-strip { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; gap: 1px; padding-top: 6px; }
+        .edge-tab { flex: 0 1 220px; min-width: 40px; height: 34px; padding: 0 6px 0 10px; border-radius: 8px 8px 0 0; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); cursor: default; }
+        .edge-tab:hover { background: var(--bg-card-hover); }
+        .edge-tab.active { background: var(--bg-surface-2); color: var(--text-primary); }
+        .edge-tabx { width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; flex-shrink: 0; }
+        .edge-tabx:hover { background: var(--bg-card-active); }
+        .edge-newtab { width: 28px; height: 28px; margin: 0 0 3px 4px; border-radius: 6px; display: grid; place-items: center; color: var(--text-primary); flex-shrink: 0; }
+        .edge-newtab:hover { background: var(--bg-card-hover); }
     </style>
 </head>
 <body>
@@ -3037,8 +3049,8 @@ function openApp(appId, options = {}) {
     const iconKey = appId === 'recyclebin' ? (VFS['資源回收筒'].length ? 'recycleFull' : 'recycleEmpty') : app.icon;
     const el = document.createElement('div');
     el.id = winId;
-    const tabbed = appId === 'explorer' || appId === 'recyclebin', isSet = appId === 'settings';
-    el.className = `os-window opening ${winObj.maximized ? 'maximized' : ''} ${tabbed ? 'tabbed' : ''} ${isSet ? 'settings-win' : ''}`;
+    const tabbed = appId === 'explorer' || appId === 'recyclebin', isSet = appId === 'settings', isEdge = appId === 'edge';
+    el.className = `os-window opening ${winObj.maximized ? 'maximized' : ''} ${tabbed ? 'tabbed' : ''} ${isSet ? 'settings-win' : ''} ${isEdge ? 'edgewin' : ''}`;
     el.style.width = `${w}px`;
     el.style.height = `${h}px`;
     el.style.left = `${left}px`;
@@ -3054,6 +3066,7 @@ function openApp(appId, options = {}) {
             </div>
             ${tabbed ? `<span class="tab-plus" title="新增索引標籤">${UI_ICONS.plus}</span><div style="flex:1"></div>` : ''}
             ${isSet ? `<div class="set-search"><input placeholder="尋找設定" />${UI_ICONS.search}</div>` : ''}
+            ${isEdge ? '<div class="edge-strip"></div>' : ''}
             <div class="win-controls">
                 <button class="win-ctrl-btn" data-act="min" title="最小化">${UI_ICONS.minimize}</button>
                 <button class="win-ctrl-btn" data-act="max" title="${winObj.maximized ? '向下還原' : '最大化'}">${winObj.maximized ? UI_ICONS.restore : UI_ICONS.maximize}</button>
@@ -3123,7 +3136,7 @@ function openApp(appId, options = {}) {
 
     const titlebar = el.querySelector('.win-titlebar');
     titlebar.addEventListener('dblclick', (e) => {
-        if (!e.target.closest('.win-controls,.set-search,.tab-x,.tab-plus')) toggleMaximize(winId);
+        if (!e.target.closest('.win-controls,.set-search,.tab-x,.tab-plus,.edge-tab,.edge-newtab')) toggleMaximize(winId);
     });
 
     enableWindowDrag(winObj, titlebar);
@@ -3220,7 +3233,7 @@ function enableWindowDrag(winObj, handle) {
     const previewEl = document.getElementById('aero-snap-preview');
 
     const onStart = (clientX, clientY, target) => {
-        if (target.closest('.win-controls,.set-search')) return;
+        if (target.closest('.win-controls,.set-search,.edge-tab,.edge-newtab')) return;
         dragging = true;
         pendingAeroSnap = null;
         startX = clientX;
@@ -4420,22 +4433,33 @@ function tmStat(key, baseCpu, baseMem) {
 }
 function tmWinKey(w) { return `win:${w.id}`; }
 
+const TM_CORES = Array.from({ length: 8 }, () => Array.from({ length: 30 }, () => Math.random() * 18));
+const TM_TITLES = { proc: '處理程序', perf: '效能', startup: '啟動應用程式' };
+const TM_NAV = [['proc', 'apps'], ['perf', 'activity'], ['startup', 'play']];
+const TM_RUN = { notepad: 'notepad', 'notepad.exe': 'notepad', calc: 'calculator', 'calc.exe': 'calculator', explorer: 'explorer', 'explorer.exe': 'explorer',
+    msedge: 'edge', 'msedge.exe': 'edge', edge: 'edge', cmd: 'terminal', wt: 'terminal', terminal: 'terminal', taskmgr: 'taskmgr', 'taskmgr.exe': 'taskmgr',
+    settings: 'settings', 'ms-settings:': 'settings', control: 'settings' };
+const TM_FMT = { cpu: s => `${s.cpu.toFixed(1)}%`, mem: s => `${s.mem.toFixed(1)} MB`, disk: s => `${s.disk.toFixed(1)} MB/秒`, net: s => `${s.net.toFixed(1)} Mbps` };
+const TM_ICO = {
+    menu: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" class="w-full h-full"><path d="M2 4h12M2 8h12M2 12h12"/></svg>`,
+    gear: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`,
+    run: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full"><rect x="1.5" y="2.5" width="11" height="10" rx="1.5"/><path d="M1.5 5.5h11M12 10v4M10 12h4"/></svg>`
+};
+function tmHeat(f, v) { const k = f === 'cpu' ? v / 15 : f === 'mem' ? v / 450 : f === 'disk' ? v / 4 : v / 3; return Math.min(0.55, k * 0.55); }
+function tmHeatBg(f, v) { const a = tmHeat(f, v); return a > 0.02 ? `rgba(var(--accent-rgb),${a.toFixed(2)})` : 'transparent'; }
+const tmRgb = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16)).join(',');
+
 function mountTaskManager(winObj) {
     const st = winObj.state;
-    st.tab = 'proc'; st.sel = null;
-    const body = getWinBody(winObj);
-    const nav = (id, ico, label) => `
-        <div data-tmnav="${id}" class="flex items-center gap-2.5 px-2.5 h-9 rounded-md">
-            <span class="w-4 h-4 shrink-0">${ico}</span><span class="text-xs tb-hide-sm">${label}</span>
-        </div>`;
-    body.innerHTML = `
+    st.tab = 'proc'; st.sel = null; st.navOpen = false; st.collapsed = {}; st.suSel = null; st.perfSel = 'cpu';
+    getWinBody(winObj).innerHTML = `
         <div class="flex h-full bg-surf2">
-            <aside class="w-36 shrink-0 border-r b-sub p-2 space-y-0.5 tb-hide-sm" data-tm="nav">
-                ${nav('proc', UI_ICONS.apps, '處理程序')}${nav('perf', UI_ICONS.activity, '效能')}${nav('startup', UI_ICONS.play, '啟動應用程式')}
-            </aside>
-            <section data-tm="content" class="flex-1 min-w-0 bg-surf"></section>
+            <aside data-tm="nav" class="shrink-0 flex flex-col gap-0.5 p-1.5 pr-1"></aside>
+            <section class="flex-1 min-w-0 flex flex-col bg-surf border-t border-l b-sub rounded-tl-lg overflow-hidden">
+                <div data-tm="head" class="flex items-center gap-1.5 px-5 h-12 shrink-0 border-b b-sub"></div>
+                <div data-tm="main" class="flex-1 min-h-0"></div>
+            </section>
         </div>`;
-    body.querySelectorAll('[data-tmnav]').forEach(el => el.onclick = () => { st.tab = el.dataset.tmnav; tmRender(winObj); });
     tmRender(winObj);
 }
 
@@ -4443,14 +4467,56 @@ function tmRender(winObj) {
     const body = getWinBody(winObj);
     if (!body) return;
     const st = winObj.state;
-    body.querySelectorAll('[data-tmnav]').forEach(el => {
-        const on = el.dataset.tmnav === st.tab;
-        el.style.background = on ? 'var(--bg-card-active)' : '';
-        el.className = `flex items-center gap-2.5 px-2.5 h-9 rounded-md ${on ? 't-primary' : 't-secondary bg-card-hover'}`;
+    const btn = (attr, ico, label, on) => `
+        <div ${attr} title="${label}" class="relative flex items-center gap-3 h-9 px-3 rounded-md ${on ? 'bg-[var(--bg-card-active)] t-primary' : 't-secondary bg-card-hover'}">
+            ${on ? '<span class="absolute left-0 top-2.5 bottom-2.5 w-[3px] rounded-full accent-bg"></span>' : ''}
+            <span class="w-4 h-4 shrink-0">${ico}</span>${st.navOpen ? `<span class="text-xs truncate">${label}</span>` : ''}
+        </div>`;
+    const nav = body.querySelector('[data-tm="nav"]');
+    nav.style.width = st.navOpen ? '176px' : '48px';
+    nav.innerHTML = btn('data-tmmenu', TM_ICO.menu, '', false) + '<div class="h-1"></div>'
+        + TM_NAV.map(([id, ico]) => btn(`data-tmnav="${id}"`, UI_ICONS[ico], TM_TITLES[id], st.tab === id)).join('')
+        + '<div class="flex-1"></div>' + btn('data-tmset', TM_ICO.gear, '設定', false);
+    nav.querySelector('[data-tmmenu]').onclick = () => { st.navOpen = !st.navOpen; tmRender(winObj); };
+    nav.querySelector('[data-tmset]').onclick = () => openApp('settings');
+    nav.querySelectorAll('[data-tmnav]').forEach(el => el.onclick = () => { st.tab = el.dataset.tmnav; tmRender(winObj); });
+
+    const hb = 'h-8 px-3 rounded-md flex items-center gap-2 text-xs';
+    body.querySelector('[data-tm="head"]').innerHTML = `
+        <div class="text-base font-semibold t-primary">${TM_TITLES[st.tab]}</div><div class="flex-1"></div>
+        <button data-tm="run" class="${hb} t-primary bg-card-hover"><span class="w-4 h-4">${TM_ICO.run}</span>執行新工作</button>
+        ${st.tab === 'proc' ? `<button data-tm="end" class="${hb}"><span class="w-3.5 h-3.5">${UI_ICONS.close}</span>結束工作</button>` : ''}
+        ${st.tab === 'startup' ? `<button data-tm="su" class="${hb}"></button>` : ''}`;
+    body.querySelector('[data-tm="run"]').onclick = () => openFluentModal({
+        title: '建立新工作',
+        bodyHtml: `輸入程式名稱，Windows 會為你開啟。<input class="mt-3 w-full h-8 px-3 rounded-md bg-[var(--bg-input)] border b-str outline-none text-xs t-primary" placeholder="例如 notepad、calc、msedge" />`,
+        confirmText: '確定',
+        onConfirm: (box) => {
+            const v = box.querySelector('input').value.trim();
+            if (!v) return;
+            const id = TM_RUN[v.toLowerCase()];
+            if (id) openApp(id); else showToast('執行', `Windows 找不到「${v}」。請確定你輸入的名稱正確，然後再試一次。`);
+        }
     });
+    const end = body.querySelector('[data-tm="end"]');
+    if (end) end.onclick = () => tmEndTask(winObj);
+    const su = body.querySelector('[data-tm="su"]');
+    if (su) su.onclick = () => { const a = TM_STARTUP[st.suSel]; if (a) { a.on = !a.on; tmRenderStartup(winObj); } };
     if (st.tab === 'proc') tmRenderProc(winObj);
     else if (st.tab === 'perf') tmRenderPerf(winObj);
     else tmRenderStartup(winObj);
+    tmSyncHead(winObj);
+}
+
+function tmSyncHead(winObj) {
+    const body = getWinBody(winObj);
+    if (!body) return;
+    const st = winObj.state;
+    const set = (el, on) => { if (el) { el.disabled = !on; el.className = `h-8 px-3 rounded-md flex items-center gap-2 text-xs ${on ? 'accent-bg font-semibold' : 'bg-card t-muted opacity-60'}`; } };
+    const end = body.querySelector('[data-tm="end"]');
+    set(end, !!st.sel);
+    const su = body.querySelector('[data-tm="su"]');
+    if (su) { const a = TM_STARTUP[st.suSel]; su.textContent = a && a.on ? '停用' : '啟用'; set(su, !!a); }
 }
 
 function refreshTaskManagerLists() {
@@ -4459,55 +4525,45 @@ function refreshTaskManagerLists() {
 
 function tmRenderProc(winObj) {
     const body = getWinBody(winObj);
-    const region = body.querySelector('[data-tm="content"]');
+    const main = body.querySelector('[data-tm="main"]');
     const st = winObj.state;
-    const oldScroll = region.querySelector('[data-tm="scroll"]');
+    const oldScroll = main.querySelector('[data-tm="scroll"]');
     const sc = oldScroll ? oldScroll.scrollTop : 0;
-    const cols = 'minmax(0,2.4fr) 64px 70px 92px 86px 80px';
-    const cell = (key, field, text) => `<span data-stat="${key}|${field}" class="text-right t-secondary">${text}</span>`;
-    const row = (key, ico, name, status) => {
-        const s = TM_STATS[key];
-        return `
-        <div data-key="${key}" class="grid items-center px-3 h-8 text-xs rounded-md ${st.sel === key ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover'}" style="grid-template-columns:${cols}">
-            <span class="flex items-center gap-2 min-w-0"><span class="w-4 h-4 shrink-0">${ico}</span><span class="truncate t-primary">${escapeHtml(name)}</span></span>
-            <span class="t-muted text-[11px] text-center">${status}</span>
-            ${cell(key, 'cpu', `${s.cpu.toFixed(1)}%`)}${cell(key, 'mem', `${s.mem.toFixed(1)} MB`)}
-            ${cell(key, 'disk', `${s.disk.toFixed(1)} MB/秒`)}${cell(key, 'net', `${s.net.toFixed(1)} Mbps`)}
+    const cols = 'minmax(0,1fr) 56px 72px 92px 84px 78px';
+    const cell = (key, f) => `<span data-stat="${key}|${f}" class="flex items-center justify-end px-2 t-primary" style="background:${tmHeatBg(f, TM_STATS[key][f])}">${TM_FMT[f](TM_STATS[key])}</span>`;
+    const row = (key, ico, name, status) => `
+        <div data-key="${key}" class="grid items-stretch h-8 text-xs ${st.sel === key ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover'}" style="grid-template-columns:${cols}">
+            <span class="flex items-center gap-2 min-w-0 pl-7"><span class="w-4 h-4 shrink-0">${ico}</span><span class="truncate t-primary">${escapeHtml(name)}</span></span>
+            <span class="flex items-center justify-center t-muted">${status}</span>
+            ${cell(key, 'cpu')}${cell(key, 'mem')}${cell(key, 'disk')}${cell(key, 'net')}
         </div>`;
-    };
+    const group = (id, label, count, rows) => `
+        <div data-grp="${id}" class="flex items-center gap-2 h-8 px-3 text-xs font-semibold t-primary bg-card-hover">
+            <span class="w-3 h-3 t-secondary">${st.collapsed[id] ? UI_ICONS.chevronRight : UI_ICONS.chevronDown}</span>${label} (${count})</div>${st.collapsed[id] ? '' : rows}`;
     const winRows = STATE.windows.map(w => {
         const [bc, bm] = TM_APP_BASE[w.appId] || [0.2, 40];
         tmStat(tmWinKey(w), bc, bm + (getPid(w) % 17));
-        const iconKey = w.appId === 'recyclebin' ? 'recycleFull' : APPS[w.appId].icon;
-        return row(tmWinKey(w), APP_ICONS[iconKey], w.title, w.minimized ? '已暫停' : '');
+        return row(tmWinKey(w), APP_ICONS[w.appId === 'recyclebin' ? 'recycleFull' : APPS[w.appId].icon], w.title, w.minimized ? '已暫停' : '');
     }).join('');
     const bgRows = TM_BG.map(p => { tmStat(p.key, p.cpu, p.mem); return row(p.key, `<span class="block w-4 h-4 rounded-sm bg-[var(--bg-card-active)]"></span>`, p.name, ''); }).join('');
-    const cpuNow = STATE.cpuHistory[STATE.cpuHistory.length - 1];
-    const memNow = STATE.memHistory[STATE.memHistory.length - 1];
-
-    region.innerHTML = `
+    const cpuNow = STATE.cpuHistory[STATE.cpuHistory.length - 1], memNow = STATE.memHistory[STATE.memHistory.length - 1];
+    const th = (f, id, label, val, heat) => `<span class="flex flex-col items-end justify-end px-2 pb-1" style="background:${f ? tmHeatBg(f, heat) : 'transparent'}"><span ${id ? `data-total="${id}"` : ''} class="text-[15px] leading-5 t-primary">${val}</span><span class="text-[11px] t-secondary">${label}</span></span>`;
+    main.innerHTML = `
         <div class="flex flex-col h-full">
-            <div class="flex items-center justify-between px-4 h-12 shrink-0 border-b b-sub">
-                <div class="text-sm font-semibold t-primary">處理程序</div>
-                <button data-tm="end" class="px-3 h-8 rounded-md text-xs ${st.sel ? 'accent-bg font-semibold' : 'bg-card border b-sub t-muted opacity-60'}" ${st.sel ? '' : 'disabled'}>結束工作</button>
+            <div class="grid shrink-0 pt-2 border-b b-sub" style="grid-template-columns:${cols}">
+                <span class="flex items-end pl-3 pb-1 text-[11px] t-secondary">名稱</span><span class="flex items-end justify-center pb-1 text-[11px] t-secondary">狀態</span>
+                ${th('cpu', 'cpu', 'CPU', `${cpuNow.toFixed(0)}%`, cpuNow / 4)}${th('mem', 'mem', '記憶體', `${memNow.toFixed(0)}%`, memNow * 4)}${th('disk', '', '磁碟', '1%', 1)}${th('net', '', '網路', '0%', 0)}
             </div>
-            <div class="grid px-3 py-1.5 text-[11px] t-muted shrink-0 border-b b-sub" style="grid-template-columns:${cols}">
-                <span>名稱</span><span class="text-center">狀態</span>
-                <span class="text-right"><span data-total="cpu" class="block t-primary font-medium">${cpuNow.toFixed(0)}%</span>CPU</span>
-                <span class="text-right"><span data-total="mem" class="block t-primary font-medium">${memNow.toFixed(0)}%</span>記憶體</span>
-                <span class="text-right"><span class="block t-primary font-medium">1%</span>磁碟</span>
-                <span class="text-right"><span class="block t-primary font-medium">0%</span>網路</span>
-            </div>
-            <div data-tm="scroll" class="flex-1 overflow-y-auto px-1.5 py-1">
-                <div class="px-2 py-1.5 text-[11.5px] font-semibold accent-text">應用程式 (${STATE.windows.length})</div>
-                ${winRows || '<div class="px-3 py-2 text-xs t-muted">目前沒有執行中的應用程式</div>'}
-                <div class="px-2 pt-3 pb-1.5 text-[11.5px] font-semibold accent-text">背景處理程序 (${TM_BG.length})</div>
-                ${bgRows}
+            <div data-tm="scroll" class="flex-1 overflow-y-auto">
+                ${group('apps', '應用程式', STATE.windows.length, winRows || '<div class="px-10 h-8 flex items-center text-xs t-muted">目前沒有執行中的應用程式</div>')}
+                ${group('bg', '背景處理程序', TM_BG.length, bgRows)}
             </div>
         </div>`;
-    const scroller = region.querySelector('[data-tm="scroll"]');
+    const scroller = main.querySelector('[data-tm="scroll"]');
     scroller.scrollTop = sc;
     scroller.addEventListener('click', (e) => {
+        const g = e.target.closest('[data-grp]');
+        if (g) { st.collapsed[g.dataset.grp] = !st.collapsed[g.dataset.grp]; tmRenderProc(winObj); return; }
         const r = e.target.closest('[data-key]');
         if (!r) return;
         st.sel = r.dataset.key;
@@ -4515,11 +4571,9 @@ function tmRenderProc(winObj) {
             x.classList.toggle('bg-[var(--bg-card-active)]', x.dataset.key === st.sel);
             x.classList.toggle('bg-card-hover', x.dataset.key !== st.sel);
         });
-        const btn = region.querySelector('[data-tm="end"]');
-        btn.disabled = false;
-        btn.className = 'px-3 h-8 rounded-md text-xs accent-bg font-semibold';
+        tmSyncHead(winObj);
     });
-    region.querySelector('[data-tm="end"]').onclick = () => tmEndTask(winObj);
+    tmSyncHead(winObj);
 }
 
 function tmEndTask(winObj) {
@@ -4544,6 +4598,7 @@ function tmEndTask(winObj) {
     st.sel = null;
     showToast('工作管理員', `已結束「${p.name}」`);
     tmRenderProc(winObj);
+    tmSyncHead(winObj);
 }
 
 function tmChartPoints(arr, W, H, max) {
@@ -4552,108 +4607,127 @@ function tmChartPoints(arr, W, H, max) {
 
 function tmPerfItems() {
     const last = a => a[a.length - 1];
-    const n = STATE.windows.length;
-    const upSec = Math.floor(performance.now() / 1000);
-    const upStr = `0:00:${String(Math.floor(upSec / 60)).padStart(2, '0')}:${String(upSec % 60).padStart(2, '0')}`;
+    const n = STATE.windows.length, procs = 96 + n + TM_BG.length;
+    const cpu = last(STATE.cpuHistory), mem = last(STATE.memHistory), disk = last(TM_DISK), net = last(TM_NET);
+    const sec = Math.floor(performance.now() / 1000), p2 = x => String(x).padStart(2, '0');
+    const upStr = `0:${p2(Math.floor(sec / 3600) % 24)}:${p2(Math.floor(sec / 60) % 60)}:${p2(sec % 60)}`;
+    const ghz = (2.6 + cpu / 100 * 1.2).toFixed(2), used = 16 * mem / 100, tx = net * 0.2;
     return [
-        { id: 'cpu', label: 'CPU', color: '#4cc2ff', data: STATE.cpuHistory, max: 100, sub: `${last(STATE.cpuHistory).toFixed(0)}%  3.40 GHz`,
-          title: '模擬 8 核心處理器', rows: [['使用率', `${last(STATE.cpuHistory).toFixed(0)}%`], ['速度', '3.40 GHz'], ['處理程序', 96 + n + TM_BG.length], ['執行緒', 1400 + n * 22], ['執行時間', upStr]] },
-        { id: 'mem', label: '記憶體', color: '#a78bfa', data: STATE.memHistory, max: 100, sub: `${(16 * last(STATE.memHistory) / 100).toFixed(1)}/16.0 GB (${last(STATE.memHistory).toFixed(0)}%)`,
-          title: '16.0 GB DDR5', rows: [['使用中', `${(16 * last(STATE.memHistory) / 100).toFixed(1)} GB`], ['可用', `${(16 - 16 * last(STATE.memHistory) / 100).toFixed(1)} GB`], ['速度', '5600 MT/s'], ['已使用的插槽', '2/2']] },
-        { id: 'disk', label: '磁碟 0 (C:)', color: '#34d399', data: TM_DISK, max: 100, sub: `${last(TM_DISK).toFixed(0)}%`,
-          title: 'NVMe SSD 512 GB', rows: [['使用中時間', `${last(TM_DISK).toFixed(0)}%`], ['平均回應時間', '0.2 毫秒'], ['讀取速度', `${(last(TM_DISK) * 0.4).toFixed(1)} MB/秒`], ['寫入速度', `${(last(TM_DISK) * 0.25).toFixed(1)} MB/秒`]] },
-        { id: 'net', label: 'Wi-Fi', color: '#fb923c', data: TM_NET, max: Math.max(5, ...TM_NET), sub: STATE.wifi ? `傳送 0.1 接收 ${last(TM_NET).toFixed(1)} Mbps` : '未連線',
-          title: STATE.wifi ? STATE.wifiSsid : '未連線', rows: [['傳送', `${(last(TM_NET) * 0.2).toFixed(1)} Mbps`], ['接收', `${last(TM_NET).toFixed(1)} Mbps`], ['IPv4 位址', STATE.wifi ? '192.168.1.108' : '—']] }
+        { id: 'cpu', label: 'CPU', color: '#2fb4d6', data: STATE.cpuHistory, max: 100, sub: `${cpu.toFixed(0)}% ${ghz} GHz`, title: '模擬 8 核心處理器',
+          cap: '超過 30 秒的使用率 %', top: '100%',
+          big: [[['使用率', `${cpu.toFixed(0)}%`], ['速度', `${ghz} GHz`]], [['處理程序', procs], ['執行緒', 1400 + n * 22], ['控制代碼', 52000 + n * 900]], [['運作時間', upStr]]],
+          kv: [['基本速度：', '3.40 GHz'], ['插槽：', '1'], ['核心數目：', '8'], ['邏輯處理器：', '8'], ['模擬：', '已啟用'], ['L1 快取：', '512 KB'], ['L2 快取：', '8.0 MB'], ['L3 快取：', '16.0 MB']] },
+        { id: 'mem', label: '記憶體', color: '#9b4fc7', data: STATE.memHistory, max: 100, sub: `${used.toFixed(1)}/16.0 GB (${mem.toFixed(0)}%)`, title: '16.0 GB DDR5',
+          cap: '記憶體使用量', top: '16.0 GB',
+          big: [[['使用中', `${used.toFixed(1)} GB`], ['可用', `${(16 - used).toFixed(1)} GB`]], [['已認可', `${(used + 4.2).toFixed(1)}/21.0 GB`], ['快取', `${(3.1 + mem / 50).toFixed(1)} GB`]]],
+          kv: [['速度：', '5600 MT/s'], ['已使用的插槽：', '2/2'], ['外形規格：', 'SODIMM'], ['為硬體保留：', '312 MB']] },
+        { id: 'disk', label: '磁碟 0 (C:)', sub0: 'SSD (NVMe)', color: '#4aa84a', data: TM_DISK, max: 100, sub: `${disk.toFixed(0)}%`, title: 'NVMe SSD 512 GB',
+          cap: '使用中時間', top: '100%',
+          big: [[['使用中時間', `${disk.toFixed(0)}%`], ['平均回應時間', '0.2 毫秒']], [['讀取速度', `${(disk * 0.4).toFixed(1)} MB/秒`], ['寫入速度', `${(disk * 0.25).toFixed(1)} MB/秒`]]],
+          kv: [['容量：', '476 GB'], ['已格式化：', '476 GB'], ['系統磁碟：', '是'], ['分頁檔：', '是'], ['類型：', 'SSD (NVMe)']] },
+        { id: 'net', label: 'Wi-Fi', sub0: 'Wi-Fi', color: '#d6478a', data: TM_NET, max: Math.max(5, ...TM_NET), sub: STATE.wifi ? `已傳送: ${tx.toFixed(1)} 已接收: ${net.toFixed(1)} Mbps` : '未連線', title: STATE.wifi ? STATE.wifiSsid : '未連線',
+          cap: '輸送量', top: `${Math.max(5, ...TM_NET).toFixed(0)} Mbps`,
+          big: [[['傳送', `${tx.toFixed(1)} Mbps`], ['接收', `${net.toFixed(1)} Mbps`]]],
+          kv: [['介面卡名稱：', 'Wi-Fi'], ['SSID：', STATE.wifi ? STATE.wifiSsid : '—'], ['連線類型：', '802.11ax'], ['IPv4 位址：', STATE.wifi ? '192.168.1.108' : '—']] }
     ];
 }
 
 function tmRenderPerf(winObj) {
     const body = getWinBody(winObj);
-    const region = body.querySelector('[data-tm="content"]');
+    const main = body.querySelector('[data-tm="main"]');
     const st = winObj.state;
-    st.perfSel = st.perfSel || 'cpu';
-    const items = tmPerfItems();
-    region.innerHTML = `
+    main.innerHTML = `
         <div class="flex h-full">
-            <div class="w-52 shrink-0 border-r b-sub p-2 space-y-1.5 overflow-y-auto">
-                ${items.map(it => `
-                <div data-perf="${it.id}" class="flex items-center gap-2.5 p-2 rounded-md ${st.perfSel === it.id ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover'}">
-                    <svg viewBox="0 0 60 36" class="w-14 h-9 shrink-0 rounded-sm" style="border:1px solid ${it.color};background:rgba(128,128,128,0.08)">
-                        <polyline data-mini="${it.id}" fill="none" stroke="${it.color}" stroke-width="1.4" points=""/>
-                    </svg>
-                    <div class="min-w-0"><div class="text-xs font-medium t-primary truncate">${it.label}</div><div data-sub="${it.id}" class="text-[11px] t-muted truncate">${it.sub}</div></div>
-                </div>`).join('')}
-            </div>
-            <div class="flex-1 min-w-0 p-4 overflow-y-auto">
-                <div class="flex items-baseline justify-between mb-2">
-                    <div class="text-lg font-semibold t-primary" data-big="label"></div>
-                    <div class="text-xs t-muted" data-big="title"></div>
-                </div>
-                <svg viewBox="0 0 450 160" preserveAspectRatio="none" class="w-full rounded-md" style="height:180px;background:rgba(128,128,128,0.07);border:1px solid var(--border-strong)">
-                    <g stroke="var(--border-subtle)" stroke-width="1"><path d="M0 40H450M0 80H450M0 120H450M90 0V160M180 0V160M270 0V160M360 0V160"/></g>
-                    <polygon data-big="area" points="" opacity="0.18"/>
-                    <polyline data-big="line" fill="none" stroke-width="1.8" points=""/>
-                </svg>
-                <div class="text-[11px] t-muted flex justify-between mt-1"><span>60 秒</span><span>0</span></div>
-                <div data-big="rows" class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-4"></div>
-            </div>
+            <div data-tm="plist" class="w-[200px] shrink-0 border-r b-sub p-1.5 space-y-0.5 overflow-y-auto"></div>
+            <div data-tm="pmain" class="flex-1 min-w-0 flex flex-col px-5 py-3 overflow-y-auto"></div>
         </div>`;
-    region.querySelectorAll('[data-perf]').forEach(el => el.onclick = () => {
-        st.perfSel = el.dataset.perf;
-        region.querySelectorAll('[data-perf]').forEach(x => {
-            x.classList.toggle('bg-[var(--bg-card-active)]', x.dataset.perf === st.perfSel);
-            x.classList.toggle('bg-card-hover', x.dataset.perf !== st.perfSel);
-        });
-        tmUpdatePerf(winObj);
+    const list = main.querySelector('[data-tm="plist"]');
+    list.innerHTML = tmPerfItems().map(it => `
+        <div data-perf="${it.id}" class="relative flex items-center gap-2.5 px-2 py-2 rounded-md">
+            <span data-bar class="absolute left-0 top-3 bottom-3 w-[3px] rounded-full accent-bg"></span>
+            <svg viewBox="0 0 60 36" preserveAspectRatio="none" class="w-16 h-10 shrink-0" style="border:1px solid ${it.color};background:rgba(${tmRgb(it.color)},0.1)">
+                <polygon data-marea="${it.id}" fill="rgba(${tmRgb(it.color)},0.28)" points=""/>
+                <polyline data-mini="${it.id}" fill="none" stroke="${it.color}" stroke-width="1" vector-effect="non-scaling-stroke" points=""/>
+            </svg>
+            <div class="min-w-0"><div class="text-[13px] t-primary truncate">${it.label}</div>${it.sub0 ? `<div class="text-[11px] t-secondary truncate">${it.sub0}</div>` : ''}<div data-sub="${it.id}" class="text-[11px] t-secondary truncate">${it.sub}</div></div>
+        </div>`).join('');
+    list.querySelectorAll('[data-perf]').forEach(el => el.onclick = () => { st.perfSel = el.dataset.perf; tmPerfMain(winObj); });
+    tmPerfMain(winObj);
+}
+
+function tmPerfMain(winObj) {
+    const body = getWinBody(winObj);
+    if (!body) return;
+    const main = body.querySelector('[data-tm="pmain"]');
+    if (!main) return;
+    const sel = winObj.state.perfSel;
+    body.querySelectorAll('[data-perf]').forEach(x => {
+        const on = x.dataset.perf === sel;
+        x.className = `relative flex items-center gap-2.5 px-2 py-2 rounded-md ${on ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover'}`;
+        x.querySelector('[data-bar]').style.display = on ? '' : 'none';
     });
+    const it = tmPerfItems().find(i => i.id === sel);
+    const c = it.color, rgb = tmRgb(c);
+    const grid = `border:1px solid ${c};background-image:linear-gradient(rgba(${rgb},.2) 1px,transparent 1px),linear-gradient(90deg,rgba(${rgb},.2) 1px,transparent 1px);background-size:10% 10%`;
+    const plot = (a, l) => `<svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full"><polygon ${a} fill="rgba(${rgb},.28)" points=""/><polyline ${l} fill="none" stroke="${c}" stroke-width="1.2" vector-effect="non-scaling-stroke" points=""/></svg>`;
+    const graph = it.id === 'cpu'
+        ? `<div class="grid grid-cols-4 gap-1 flex-1 min-h-[150px]" style="grid-template-rows:repeat(2,minmax(0,1fr))">${TM_CORES.map((_, i) => `<div class="relative" style="${grid}">${plot(`data-carea="${i}"`, `data-core="${i}"`)}</div>`).join('')}</div>`
+        : `<div class="relative flex-1 min-h-[150px]" style="${grid}">${plot('data-garea', 'data-gline')}</div>`;
+    main.innerHTML = `
+        <div class="flex items-baseline justify-between shrink-0"><div class="text-2xl t-primary">${it.label}</div><div class="text-[13px] t-secondary truncate ml-4">${escapeHtml(it.title)}</div></div>
+        <div class="flex justify-between text-[11px] t-secondary mt-2 mb-0.5 shrink-0"><span>${it.cap}</span><span>${it.top}</span></div>
+        ${graph}
+        ${it.id === 'cpu' ? '' : '<div class="flex justify-between text-[11px] t-secondary mt-0.5 shrink-0"><span>60 秒</span><span>0</span></div>'}
+        <div data-tm="stats" class="flex gap-10 shrink-0 pt-3"></div>`;
     tmUpdatePerf(winObj);
 }
 
 function tmUpdatePerf(winObj) {
     const body = getWinBody(winObj);
     if (!body) return;
-    const region = body.querySelector('[data-tm="content"]');
-    if (!region || !region.querySelector('[data-big="line"]')) return;
+    const main = body.querySelector('[data-tm="pmain"]');
+    if (!main) return;
     const items = tmPerfItems();
     items.forEach(it => {
-        const mini = region.querySelector(`[data-mini="${it.id}"]`);
-        if (mini) mini.setAttribute('points', tmChartPoints(it.data, 60, 36, it.max));
-        const sub = region.querySelector(`[data-sub="${it.id}"]`);
-        if (sub) sub.textContent = it.sub;
+        const pts = tmChartPoints(it.data, 60, 36, it.max);
+        const m = body.querySelector(`[data-mini="${it.id}"]`), a = body.querySelector(`[data-marea="${it.id}"]`), s = body.querySelector(`[data-sub="${it.id}"]`);
+        if (m) m.setAttribute('points', pts);
+        if (a) a.setAttribute('points', `${pts} 60,36 0,36`);
+        if (s) s.textContent = it.sub;
     });
-    const cur = items.find(i => i.id === winObj.state.perfSel) || items[0];
-    region.querySelector('[data-big="label"]').textContent = cur.label;
-    region.querySelector('[data-big="title"]').textContent = cur.title;
-    const line = region.querySelector('[data-big="line"]');
-    const area = region.querySelector('[data-big="area"]');
-    const pts = tmChartPoints(cur.data, 450, 160, cur.max);
-    line.setAttribute('points', pts); line.setAttribute('stroke', cur.color);
-    area.setAttribute('points', `${pts} 450,160 0,160`); area.setAttribute('fill', cur.color);
-    region.querySelector('[data-big="rows"]').innerHTML = cur.rows.map(r => `
-        <div><div class="text-[11px] t-muted">${r[0]}</div><div class="text-sm font-semibold t-primary">${r[1]}</div></div>`).join('');
+    const it = items.find(i => i.id === winObj.state.perfSel);
+    const put = (l, a, arr, max) => {
+        const pts = tmChartPoints(arr, 100, 100, max);
+        if (l) l.setAttribute('points', pts);
+        if (a) a.setAttribute('points', `${pts} 100,100 0,100`);
+    };
+    if (it.id === 'cpu') TM_CORES.forEach((c, i) => put(main.querySelector(`[data-core="${i}"]`), main.querySelector(`[data-carea="${i}"]`), c, 100));
+    else put(main.querySelector('[data-gline]'), main.querySelector('[data-garea]'), it.data, it.max);
+    const stats = main.querySelector('[data-tm="stats"]');
+    if (!stats) return;
+    stats.innerHTML = `
+        <div class="space-y-2.5">${it.big.map(r => `<div class="flex gap-7">${r.map(([k, v]) => `<div class="min-w-[84px]"><div class="text-[11px] t-secondary">${k}</div><div class="text-[26px] leading-8 font-light t-primary whitespace-nowrap">${v}</div></div>`).join('')}</div>`).join('')}</div>
+        <div class="grid gap-x-5 gap-y-1 text-xs content-start" style="grid-template-columns:auto auto">${it.kv.map(([k, v]) => `<span class="t-secondary">${k}</span><span class="t-primary">${escapeHtml(String(v))}</span>`).join('')}</div>`;
 }
 
 function tmRenderStartup(winObj) {
     const body = getWinBody(winObj);
-    const region = body.querySelector('[data-tm="content"]');
-    region.innerHTML = `
+    const main = body.querySelector('[data-tm="main"]');
+    const st = winObj.state;
+    const cols = 'minmax(0,1.4fr) minmax(0,1fr) 80px 96px';
+    main.innerHTML = `
         <div class="flex flex-col h-full">
-            <div class="px-4 h-12 flex items-center text-sm font-semibold t-primary border-b b-sub shrink-0">啟動應用程式</div>
-            <div class="flex-1 overflow-y-auto p-3 space-y-1">
+            <div class="grid px-3 py-2 text-[11px] t-secondary shrink-0 border-b b-sub" style="grid-template-columns:${cols}"><span>名稱</span><span>發行者</span><span>狀態</span><span>啟動影響</span></div>
+            <div class="flex-1 overflow-y-auto">
                 ${TM_STARTUP.map((a, i) => `
-                <div class="flex items-center gap-3 px-3 h-12 rounded-md bg-card">
-                    <div class="flex-1 min-w-0"><div class="text-xs t-primary truncate">${escapeHtml(a.name)}</div><div class="text-[11px] t-muted">${escapeHtml(a.pub)}</div></div>
-                    <div class="text-[11px] t-muted w-24 text-center">啟動影響：${a.impact}</div>
-                    <div class="text-[11px] t-secondary w-12 text-right">${a.on ? '已啟用' : '已停用'}</div>
-                    <div data-su="${i}" class="win-toggle ${a.on ? 'on' : ''}"></div>
+                <div data-su="${i}" class="grid items-center h-9 px-3 text-xs ${st.suSel === i ? 'bg-[var(--bg-card-active)]' : 'bg-card-hover'}" style="grid-template-columns:${cols}">
+                    <span class="truncate t-primary">${escapeHtml(a.name)}</span><span class="truncate t-secondary">${escapeHtml(a.pub)}</span>
+                    <span class="t-secondary">${a.on ? '已啟用' : '已停用'}</span><span class="t-secondary">${a.on ? a.impact : '無'}</span>
                 </div>`).join('')}
             </div>
         </div>`;
-    region.querySelectorAll('[data-su]').forEach(el => el.onclick = () => {
-        const a = TM_STARTUP[Number(el.dataset.su)];
-        a.on = !a.on;
-        tmRenderStartup(winObj);
-    });
+    main.querySelectorAll('[data-su]').forEach(el => el.onclick = () => { st.suSel = Number(el.dataset.su); tmRenderStartup(winObj); });
+    tmSyncHead(winObj);
 }
 
 function perfTick() {
@@ -4661,6 +4735,8 @@ function perfTick() {
     const lastCpu = STATE.cpuHistory[STATE.cpuHistory.length - 1];
     const targetCpu = 12 + n * 3.5 + Math.random() * 14 + (Math.random() < 0.06 ? 25 : 0);
     STATE.cpuHistory.push(Math.min(98, lastCpu * 0.5 + targetCpu * 0.5)); STATE.cpuHistory.shift();
+    const cpuNow = STATE.cpuHistory[STATE.cpuHistory.length - 1];
+    TM_CORES.forEach(c => { c.push(Math.max(1, Math.min(100, cpuNow * (0.3 + Math.random() * 1.5) + (Math.random() < 0.08 ? Math.random() * 35 : 0)))); c.shift(); });
     const lastMem = STATE.memHistory[STATE.memHistory.length - 1];
     const targetMem = 34 + n * 1.6 + Math.random() * 1.2;
     STATE.memHistory.push(Math.min(95, lastMem * 0.85 + targetMem * 0.15)); STATE.memHistory.shift();
@@ -4681,11 +4757,11 @@ function perfTick() {
                 const [key, field] = el.dataset.stat.split('|');
                 const s = TM_STATS[key];
                 if (!s) return;
-                el.textContent = field === 'cpu' ? `${s.cpu.toFixed(1)}%` : field === 'mem' ? `${s.mem.toFixed(1)} MB`
-                    : field === 'disk' ? `${s.disk.toFixed(1)} MB/秒` : `${s.net.toFixed(1)} Mbps`;
+                el.textContent = TM_FMT[field](s);
+                el.style.background = tmHeatBg(field, s[field]);
             });
             const c = body.querySelector('[data-total="cpu"]'), m = body.querySelector('[data-total="mem"]');
-            if (c) c.textContent = `${STATE.cpuHistory[STATE.cpuHistory.length - 1].toFixed(0)}%`;
+            if (c) { c.textContent = `${cpuNow.toFixed(0)}%`; c.parentElement.style.background = tmHeatBg('cpu', cpuNow / 4); }
             if (m) m.textContent = `${STATE.memHistory[STATE.memHistory.length - 1].toFixed(0)}%`;
         } else if (w.state.tab === 'perf') tmUpdatePerf(w);
     });
@@ -4812,6 +4888,8 @@ function renderStore(winObj) {
    18. Microsoft Edge (離線模擬瀏覽器)
 ============================================================================ */
 const EDGE_RELOAD_ICO = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" class="w-full h-full"><path d="M13 8a5 5 0 1 1-1.6-3.7"/><path d="M13 2.5V5h-2.5"/></svg>`;
+const EDGE_MORE_ICO = `<svg viewBox="0 0 16 16" fill="currentColor" class="w-full h-full"><circle cx="3" cy="8" r="1.1"/><circle cx="8" cy="8" r="1.1"/><circle cx="13" cy="8" r="1.1"/></svg>`;
+const EDGE_FOLDER_ICO = `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round" class="w-full h-full"><path d="M1.5 4.5a1 1 0 0 1 1-1h3.2l1.3 1.5h6.5a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1h-11a1 1 0 0 1-1-1z"/></svg>`;
 const EDGE_FAVS = [
     { label: 'Bing', url: 'https://www.bing.com', color: '#0f6cbd' },
     { label: '維基百科', url: 'https://zh.wikipedia.org', color: '#6b7280' },
@@ -4864,8 +4942,7 @@ function edgeGo(winObj, url, push = true) {
     renderEdge(winObj);
     if (t.loading) setTimeout(() => {
         t.loading = false;
-        const bar = getWinBody(winObj) && getWinBody(winObj).querySelector('[data-edge="bar"]');
-        if (bar) bar.remove();
+        if (winObj.el && edgeCur(winObj) === t) renderEdge(winObj);
     }, 420);
 }
 function edgeCloseTab(winObj, id) {
@@ -4899,21 +4976,32 @@ function edgeSiteShell(name, color, tagline, cards, searchPlaceholder) {
 function edgePageHtml(url) {
     if (url === 'edge://newtab') {
         const tiles = EDGE_FAVS.map(f => `
-            <div data-go="${f.url}" class="w-24 flex flex-col items-center gap-2 p-2 rounded-xl bg-card-hover">
-                <div class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-lg" style="background:${f.color}">${escapeHtml(f.label.charAt(0))}</div>
-                <div class="text-[11.5px] t-primary text-center truncate w-full">${f.label}</div>
+            <div data-go="${f.url}" class="w-[88px] h-[88px] flex flex-col items-center justify-center gap-2 rounded-xl bg-white/15 hover:bg-white/25 transition cursor-pointer" style="backdrop-filter:blur(8px)">
+                <div class="w-8 h-8 rounded-lg flex items-center justify-center text-white font-bold text-sm bg-white/90" style="color:${f.color}">${escapeHtml(f.label.charAt(0))}</div>
+                <div class="text-[11px] text-white text-center truncate w-full px-1">${f.label}</div>
             </div>`).join('');
-        const news = [['Windows 11 24H2 功能導覽', '#2563eb', '#0f172a'], ['提升工作效率的 10 個快速鍵', '#7c3aed', '#1e1b4b'], ['如何自訂你的桌面與工作列', '#059669', '#052e16']];
+        const news = [['Windows 11 24H2 功能導覽', '#2563eb', '#0f172a', '科技'], ['提升工作效率的 10 個快速鍵', '#7c3aed', '#1e1b4b', '生活'], ['如何自訂你的桌面與工作列', '#059669', '#052e16', '教學'], ['本週最值得期待的新裝置', '#ea580c', '#431407', '科技']];
         return `
-            <div class="min-h-full flex flex-col items-center px-6 pt-10 pb-8" style="background:radial-gradient(circle at 50% 0%, rgba(var(--accent-rgb),0.18), transparent 55%)">
-                <div class="text-2xl font-semibold t-primary mb-5">${new Date().getHours() < 12 ? '早安' : new Date().getHours() < 18 ? '午安' : '晚安'}，admin</div>
-                <div class="relative w-full max-w-xl mb-7">
-                    <span class="w-4 h-4 t-muted absolute left-4 top-1/2 -translate-y-1/2">${UI_ICONS.search}</span>
-                    <input data-searchbox placeholder="在 Bing 搜尋或輸入網址" class="w-full h-11 pl-11 pr-4 rounded-full bg-[var(--bg-input)] border b-str focus:border-[var(--accent)] outline-none text-sm t-primary shadow" />
+            <div class="min-h-full text-white" style="background:radial-gradient(90% 60% at 75% 0%, #4a86c5 0%, transparent 62%), radial-gradient(70% 50% at 10% 30%, #2a4f7c 0%, transparent 60%), linear-gradient(180deg, #1c2b45 0%, #0d1522 70%)">
+                <div class="flex justify-end gap-2 px-4 pt-3">
+                    <span class="h-7 px-3 rounded-full bg-black/25 text-[11px] flex items-center">個人化</span>
+                    <span class="w-7 h-7 rounded-full bg-black/25 p-1.5">${TM_ICO.gear}</span>
                 </div>
-                <div class="flex flex-wrap justify-center gap-2 mb-8">${tiles}</div>
-                <div class="w-full max-w-3xl grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
-                    ${news.map(n => `<div class="rounded-xl overflow-hidden bg-card border b-sub"><div class="h-24" style="background:linear-gradient(135deg, ${n[1]}, ${n[2]})"></div><div class="p-3 text-xs t-primary">${n[0]}</div></div>`).join('')}
+                <div class="flex flex-col items-center px-6 pt-8">
+                    <div class="text-[28px] font-semibold tracking-tight mb-5" style="text-shadow:0 1px 8px rgba(0,0,0,.35)">Microsoft Bing</div>
+                    <div class="relative w-full max-w-[560px] mb-7">
+                        <input data-searchbox placeholder="搜尋網頁" class="w-full h-11 pl-5 pr-12 rounded-full bg-white text-[#1b1b1b] placeholder:text-[#6b6b6b] outline-none text-sm shadow-lg" />
+                        <span class="w-4 h-4 absolute right-5 top-1/2 -translate-y-1/2 text-[#0f6cbd]">${UI_ICONS.search}</span>
+                    </div>
+                    <div class="flex flex-wrap justify-center gap-2.5">${tiles}
+                        <div data-edgeadd class="w-[88px] h-[88px] flex items-center justify-center rounded-xl bg-white/15 hover:bg-white/25 transition cursor-pointer"><span class="w-5 h-5">${UI_ICONS.plus}</span></div>
+                    </div>
+                </div>
+                <div class="mt-10 mx-auto max-w-4xl px-5 pb-8">
+                    <div class="flex items-center gap-5 text-xs mb-3"><span class="font-semibold border-b-2 border-white pb-1">我的動態消息</span><span class="text-white/70 pb-1">探索</span><span class="text-white/70 pb-1">科技</span><span class="text-white/70 pb-1">生活</span></div>
+                    <div class="grid gap-3" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr))">
+                        ${news.map(n => `<div class="rounded-xl overflow-hidden bg-black/35"><div class="h-24" style="background:linear-gradient(135deg, ${n[1]}, ${n[2]})"></div><div class="p-3"><div class="text-[10.5px] text-white/60 mb-1">${n[3]} ・ Microsoft Start</div><div class="text-xs leading-snug">${n[0]}</div></div></div>`).join('')}
+                    </div>
                 </div>
             </div>`;
     }
@@ -4927,8 +5015,18 @@ function edgePageHtml(url) {
             [`${e} | Microsoft 支援`, `https://www.microsoft.com/search?q=${enc}`, `Microsoft 官方文件、下載與支援資源搜尋（模擬結果）。`]
         ];
         return `
-            <div class="min-h-full px-6 py-5 bg-surf">
-                <div class="max-w-2xl">
+            <div class="min-h-full bg-surf">
+                <div class="px-6 pt-4 border-b b-sub">
+                    <div class="flex items-center gap-6 mb-3">
+                        <span class="text-lg font-semibold shrink-0" style="color:#0f6cbd">Microsoft Bing</span>
+                        <div class="relative flex-1 max-w-xl">
+                            <input data-searchbox value="${e}" class="w-full h-10 pl-4 pr-11 rounded-full bg-[var(--bg-input)] border b-str focus:border-[var(--accent)] outline-none text-sm t-primary" />
+                            <span class="w-4 h-4 absolute right-4 top-1/2 -translate-y-1/2 accent-text">${UI_ICONS.search}</span>
+                        </div>
+                    </div>
+                    <div class="flex gap-5 text-xs t-secondary">${['全部', '圖片', '影片', '地圖', '新聞'].map((x, i) => `<span class="pb-2 ${i === 0 ? 't-primary border-b-2 accent-border' : ''}">${x}</span>`).join('')}</div>
+                </div>
+                <div class="px-6 py-4 max-w-2xl">
                     <div class="text-[11px] t-muted mb-4">約 ${(12000 + q.length * 731).toLocaleString()} 項結果（離線模擬）</div>
                     ${results.map(r => `
                         <div class="mb-5">
@@ -4977,56 +5075,71 @@ function mountEdge(winObj) {
     edgeNewTab(winObj, st.url || 'edge://newtab');
 }
 
+function edgeFavicon(tab) {
+    if (tab.loading) return `<span class="w-3.5 h-3.5 shrink-0 accent-text animate-spin">${EDGE_RELOAD_ICO}</span>`;
+    if (tab.url.startsWith('edge://search')) return `<span class="w-3.5 h-3.5 shrink-0 t-secondary">${UI_ICONS.search}</span>`;
+    if (tab.url.startsWith('edge://')) return `<span class="w-3.5 h-3.5 shrink-0 t-secondary">${UI_ICONS.globe}</span>`;
+    const f = EDGE_FAVS.find(x => edgeHost(x.url) === edgeHost(tab.url));
+    return f ? `<span class="w-3.5 h-3.5 shrink-0 rounded-[3px] flex items-center justify-center text-[9px] font-bold text-white" style="background:${f.color}">${escapeHtml(f.label.charAt(0))}</span>`
+        : `<span class="w-3.5 h-3.5 shrink-0 t-secondary">${UI_ICONS.globe}</span>`;
+}
+
 function renderEdge(winObj) {
     const body = getWinBody(winObj);
     if (!body) return;
     const st = winObj.state;
     const t = edgeCur(winObj);
     if (!t) return;
-    const tabIco = (tab) => tab.url === 'edge://newtab'
-        ? `<span class="w-3.5 h-3.5 t-secondary">${UI_ICONS.globe}</span>`
-        : `<span class="w-3.5 h-3.5 shrink-0">${APP_ICONS.edge}</span>`;
-    const navBtn = (act, ico, on) => `<button data-enav="${act}" class="w-8 h-8 rounded-md flex items-center justify-center shrink-0 ${on ? 'bg-card-hover t-primary' : 'opacity-35 t-primary'}"><span class="w-4 h-4">${ico}</span></button>`;
+    const strip = winObj.el.querySelector('.edge-strip');
+    if (strip) {
+        strip.innerHTML = st.tabs.map(tab => `
+            <div data-tab="${tab.id}" class="edge-tab ${tab.id === st.active ? 'active' : ''}" title="${escapeHtml(tab.title)}">
+                ${edgeFavicon(tab)}<span class="truncate flex-1 min-w-0">${escapeHtml(tab.title)}</span>
+                <span data-tabclose="${tab.id}" class="edge-tabx"><span class="w-2.5 h-2.5">${UI_ICONS.close}</span></span>
+            </div>`).join('') + `<button data-enav="newtab" class="edge-newtab" title="新索引標籤"><span class="w-3.5 h-3.5">${UI_ICONS.plus}</span></button>`;
+    }
+    const navBtn = (act, ico, on, title) => `<button data-enav="${act}" title="${title}" class="w-8 h-8 rounded-md flex items-center justify-center shrink-0 ${on ? 'bg-card-hover t-primary' : 'opacity-35 t-primary'}"><span class="w-4 h-4">${ico}</span></button>`;
+    const secure = /^https:/.test(t.url) || t.url.startsWith('edge://search');
+    const lead = t.url.startsWith('edge://') && !t.url.startsWith('edge://search') ? UI_ICONS.search : (secure ? UI_ICONS.lock : UI_ICONS.globe);
     body.innerHTML = `
-        <div class="flex flex-col h-full">
-            <div class="flex items-end gap-0.5 px-2 pt-1.5 shrink-0 bg-surf3 overflow-x-auto">
-                ${st.tabs.map(tab => `
-                    <div data-tab="${tab.id}" class="app-tab ${tab.id === st.active ? 'active' : ''}">
-                        <span class="flex items-center gap-1.5 min-w-0">${tabIco(tab)}<span class="truncate">${escapeHtml(tab.title)}</span></span>
-                        <span data-tabclose="${tab.id}" class="w-4 h-4 rounded flex items-center justify-center hover:bg-[var(--bg-card-active)] shrink-0"><span class="w-2.5 h-2.5">${UI_ICONS.close}</span></span>
-                    </div>`).join('')}
-                <button data-enav="newtab" class="w-7 h-7 mb-0.5 rounded flex items-center justify-center bg-card-hover t-secondary shrink-0" title="新索引標籤"><span class="w-3.5 h-3.5">${UI_ICONS.plus}</span></button>
-            </div>
-            <div class="flex items-center gap-1 px-2 py-1.5 shrink-0 bg-surf2 relative">
-                ${navBtn('back', UI_ICONS.arrowLeft, t.hIdx > 0)}${navBtn('fwd', UI_ICONS.arrowRight, t.hIdx < t.hist.length - 1)}
-                ${navBtn('reload', EDGE_RELOAD_ICO, true)}${navBtn('home', UI_ICONS.home, true)}
-                <div class="flex-1 min-w-0 h-8 rounded-full bg-[var(--bg-input)] border b-sub focus-within:border-[var(--accent)] flex items-center gap-2 px-3">
-                    <span class="w-3.5 h-3.5 t-muted shrink-0">${UI_ICONS.search}</span>
+        <div class="flex flex-col h-full bg-surf">
+            <div class="flex items-center gap-0.5 px-2 h-11 shrink-0 bg-surf2 relative">
+                ${navBtn('back', UI_ICONS.arrowLeft, t.hIdx > 0, '上一頁')}${navBtn('fwd', UI_ICONS.arrowRight, t.hIdx < t.hist.length - 1, '下一頁')}
+                ${navBtn('reload', EDGE_RELOAD_ICO, true, '重新整理')}${navBtn('home', UI_ICONS.home, true, '首頁')}
+                <div class="flex-1 min-w-0 h-8 mx-1.5 rounded-full bg-[var(--bg-input)] border b-sub focus-within:border-[var(--accent)] flex items-center gap-2 px-3">
+                    <span class="w-3.5 h-3.5 t-secondary shrink-0">${lead}</span>
                     <input data-edge="addr" value="${escapeHtml(edgeDisplayUrl(t.url))}" placeholder="搜尋或輸入網址" spellcheck="false" class="flex-1 min-w-0 bg-transparent outline-none text-xs t-primary" />
+                    <span class="w-3.5 h-3.5 t-secondary shrink-0">${UI_ICONS.star}</span>
                 </div>
+                <span class="w-7 h-7 rounded-full accent-bg text-[11px] font-semibold flex items-center justify-center shrink-0 mx-0.5">A</span>
+                <span class="w-8 h-8 rounded-md flex items-center justify-center shrink-0 t-primary bg-card-hover"><span class="w-4 h-4">${EDGE_MORE_ICO}</span></span>
                 ${t.loading ? '<div data-edge="bar" class="absolute left-0 bottom-0 h-0.5 accent-bg" style="width:100%;animation:fadeIn 0.4s ease"></div>' : ''}
             </div>
-            <div class="flex items-center gap-1 px-2 h-7 shrink-0 bg-surf2 border-b b-sub overflow-x-auto">
-                ${EDGE_FAVS.map(f => `<div data-go="${f.url}" class="px-2 h-6 rounded flex items-center gap-1.5 bg-card-hover text-[11.5px] t-primary shrink-0"><span class="w-3 h-3 rounded-sm" style="background:${f.color}"></span>${f.label}</div>`).join('')}
+            <div class="flex items-center gap-0.5 px-2 h-8 shrink-0 bg-surf2 border-b b-sub overflow-hidden">
+                ${EDGE_FAVS.map(f => `<div data-go="${f.url}" class="px-2 h-6 rounded flex items-center gap-1.5 bg-card-hover text-[11.5px] t-primary shrink-0"><span class="w-3.5 h-3.5 rounded-[3px] flex items-center justify-center text-[9px] font-bold text-white" style="background:${f.color}">${escapeHtml(f.label.charAt(0))}</span>${f.label}</div>`).join('')}
+                <div class="flex-1"></div>
+                <div class="px-2 h-6 rounded flex items-center gap-1.5 bg-card-hover text-[11.5px] t-primary shrink-0 border-l b-sub"><span class="w-3.5 h-3.5 t-secondary">${EDGE_FOLDER_ICO}</span>其他我的最愛</div>
             </div>
             <div data-edge="page" class="flex-1 overflow-y-auto">${edgePageHtml(t.url)}</div>
         </div>`;
 
     const go = (u) => edgeGo(winObj, u, true);
     body.querySelectorAll('[data-go]').forEach(el => el.onclick = () => go(el.dataset.go));
+    body.querySelectorAll('[data-edgeadd]').forEach(el => el.onclick = () => showToast('Microsoft Edge', '這是模擬瀏覽器，無法新增捷徑。'));
     body.querySelectorAll('[data-searchbox]').forEach(inp => inp.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && inp.value.trim()) go(edgeResolve(inp.value));
     }));
     const addr = body.querySelector('[data-edge="addr"]');
     addr.addEventListener('focus', () => addr.select());
     addr.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const u = edgeResolve(addr.value); if (u) go(u); } });
-    body.querySelectorAll('[data-tab]').forEach(el => el.onclick = (e) => {
+    const bar = winObj.el.querySelector('.win-titlebar');
+    bar.querySelectorAll('[data-tab]').forEach(el => el.onclick = (e) => {
         if (e.target.closest('[data-tabclose]')) return;
         st.active = Number(el.dataset.tab);
         renderEdge(winObj);
     });
-    body.querySelectorAll('[data-tabclose]').forEach(el => el.onclick = (e) => { e.stopPropagation(); edgeCloseTab(winObj, Number(el.dataset.tabclose)); });
-    body.querySelectorAll('[data-enav]').forEach(el => el.onclick = () => {
+    bar.querySelectorAll('[data-tabclose]').forEach(el => el.onclick = (e) => { e.stopPropagation(); edgeCloseTab(winObj, Number(el.dataset.tabclose)); });
+    winObj.el.querySelectorAll('[data-enav]').forEach(el => el.onclick = () => {
         const a = el.dataset.enav;
         if (a === 'back' && t.hIdx > 0) { t.hIdx--; edgeGo(winObj, t.hist[t.hIdx], false); }
         else if (a === 'fwd' && t.hIdx < t.hist.length - 1) { t.hIdx++; edgeGo(winObj, t.hist[t.hIdx], false); }
