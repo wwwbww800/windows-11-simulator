@@ -5,21 +5,27 @@ github-pages
 https://wwwbww800.github.io/windows-11-simulator/
 <br><br>
 <h2>
-系統需求
+  系統需求
 </h2> 
 建議使用（經過測試）<br>
 Google Chrome瀏覽器 Safari瀏覽器
 <br>
 <h2>
-螢幕配備建議
+  更新紀錄
 </h2> 
-經過測試：16:9 16:10螢幕比例
+20261203 : 使"edge"可瀏覽網頁<br>
+20261201 : 重做 "設定" "工作管理員" "檔案總管" UI<br>
+20261130 : 本專案啟動<br>
 <br>
-理論上支援（未經測試）：21:9 32:9 3:2 4:3等螢幕比例
-<br>
-經過測試 已知無法正常運做：2.17:1 螢幕比例
-<br><br>
-<h2>螢幕截圖</h2> 
-<img width="958" height="545" alt="image" src="https://github.com/user-attachments/assets/d9c8a184-73fa-4a07-85c0-02b43c30968d" />
+<h2>
+  已知問題
+</h2>
+"edge"無法顯示不支援嵌入之網頁<br>
+部分圖標外觀問題<br>
+
+<h2>
+  螢幕截圖
+</h2> 
+<img width="958" height="545" alt="image" src="https://github.com/user-attachments/assets/a5bfba30-11a9-40a4-84d9-1318ea645585" />
 <br>
 
