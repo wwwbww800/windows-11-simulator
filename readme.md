@@ -26,6 +26,8 @@ Google Chrome瀏覽器 Safari瀏覽器
 <h2>
   螢幕截圖
 </h2> 
-<img width="958" height="545" alt="image" src="https://github.com/user-attachments/assets/a5bfba30-11a9-40a4-84d9-1318ea645585" />
+
+<img width="958" height="545" alt="image" src="https://github.com/user-attachments/assets/f5003f96-c459-420f-a988-5a75ee2218bd" />
+
 <br>
 
