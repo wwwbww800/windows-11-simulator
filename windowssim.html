@@ -5229,7 +5229,7 @@ function edgeRenderPage(winObj, t) {
     const src = edgeFrameUrl(t.url);
     if (!src) {
         t.loading = false;
-        t.view.innerHTML = edgeErrorHtml('這個網站不允許嵌入顯示', `${edgeHost(t.url)} 禁止在其他網頁內開啟。請用 edge_server.py 啟動模擬器即可在此瀏覽，或改用新分頁開啟。`, t.url);
+        t.view.innerHTML = edgeErrorHtml('這個網站不允許嵌入顯示', `${edgeHost(t.url)} 禁止在其他網頁內開啟。這是一個已知問題。`, t.url);
         edgeBindPage(winObj, t);
         setTimeout(() => winObj.el?.isConnected && renderEdge(winObj), 0);
         return;
